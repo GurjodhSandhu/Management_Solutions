@@ -7,11 +7,11 @@ import type {Driver} from "../features/drivers/types.ts";
 
 function DriverPage() {
   const { data, isLoading, error } = useDrivers()
-  const deleteTruck = useDeleteDriver()
+  const deleteDriver = useDeleteDriver()
 
   function handleDelete(driver: Driver) {
     if (!window.confirm(`Delete driver ${driver.driver_name}?`)) return
-    deleteTruck.mutate(driver.id, {
+    deleteDriver.mutate(driver.id, {
       onSuccess: () => {
         if (editingId === driver.id) setEditingId(null) // close the edit form if it was open on this truck
       },
