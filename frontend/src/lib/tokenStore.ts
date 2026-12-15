@@ -38,7 +38,7 @@ export const tokenStore = {
   /**
    * Store new tokens. `refresh` is optional so a response that only
    * returns a new access token doesn't wipe the existing refresh token.
-   * (Your backend rotates refresh tokens, so normally you'll pass both.)
+   * (backend rotates refresh tokens, so normally you'll pass both.)
    */
   set(tokens: { access: string; refresh?: string }): void {
     accessToken = tokens.access;

@@ -1,15 +1,13 @@
-const BASE_URL = import.meta.env.VITE_BASE_URL
+import { tokenStore } from './tokenStore.ts'
 
-// DEV ONLY: anything in VITE_* is compiled into the public bundle.
-// Keeping the lookup in one function means that when you build a real login
-// flow (token in memory + refresh on 401), this is the only place that changes.
-function getAccessToken(): string | undefined {
-  return import.meta.env.VITE_TOKEN
-}
+const BASE_URL = import.meta.env.VITE_BASE_URL
 
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
-  body?: object
+  /** A function is evaluated at send time, so a retry can pick up fresh values. */
+  body?: object | (() => object)
+  /** No token attached, and no refresh-and-retry on 401 (login, refresh). */
+  skipAuth?: boolean
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -93,36 +91,83 @@ async function readBody(res: Response): Promise<unknown> {
   }
 }
 
-export async function apiClient<T>(
-  path: string,
-  options: RequestOptions = {},
-): Promise<T> {
+// One raw HTTP call. Never retries and never throws on a bad status,
+// only on network failure.
+async function send(path: string, options: RequestOptions, token: string | null) {
   const headers: Record<string, string> = { Accept: 'application/json' }
-
-  const token = getAccessToken()
   if (token) headers.Authorization = `Bearer ${token}`
 
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json'
+  const payload = typeof options.body === 'function' ? options.body() : options.body
+  if (payload !== undefined) headers['Content-Type'] = 'application/json'
 
   let res: Response
   try {
     res = await fetch(`${BASE_URL}${path}`, {
       method: options.method ?? 'GET',
       headers,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body: payload !== undefined ? JSON.stringify(payload) : undefined,
     })
   } catch {
     // fetch only rejects on network failure (offline, CORS, server down)
     throw new ApiError(0, undefined)
   }
+  return { res, body: await readBody(res) }
+}
 
-  const body = await readBody(res)
+// --- Single-flight refresh ---------------------------------------------
+// Any number of callers can ask for a refresh at once; only one request goes
+// out and they all wait on it. Required because refresh tokens rotate.
+let refreshInFlight: Promise<void> | null = null
+
+export function refreshSession(): Promise<void> {
+  if (!refreshInFlight) {
+    refreshInFlight = doRefresh().finally(() => {
+      refreshInFlight = null
+    })
+  }
+  return refreshInFlight
+}
+
+async function doRefresh(): Promise<void> {
+  const refresh = tokenStore.getRefresh()
+  if (!refresh) {
+    tokenStore.endSession()
+    throw new ApiError(401, undefined)
+  }
+
+  const { res, body } = await send(
+    '/api/token/refresh/',
+    { method: 'POST', body: { refresh }, skipAuth: true },
+    null,
+  )
 
   if (!res.ok) {
-    // TODO when you add real auth: on 401, refresh the token once and retry.
+    // Only end the session if the server REJECTED the token. A network error
+    // or a 5xx says nothing about the token, so keep it and let the user retry.
+    if (res.status === 400 || res.status === 401) tokenStore.endSession()
     throw new ApiError(res.status, body)
   }
 
-  // 204 No Content (e.g. DELETE) has an empty body, so this returns undefined.
-  return body as T
+  const tokens = body as { access: string; refresh?: string }
+  tokenStore.set({ access: tokens.access, refresh: tokens.refresh })
+}
+
+export async function apiClient<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
+  const tokenUsed = options.skipAuth ? null : tokenStore.getAccess()
+  let result = await send(path, options, tokenUsed)
+
+  if (result.res.status === 401 && !options.skipAuth) {
+    // If the stored token changed while we waited, another request already
+    // refreshed. Skip straight to the retry instead of rotating again.
+    if (tokenStore.getAccess() === tokenUsed) await refreshSession()
+    result = await send(path, options, tokenStore.getAccess()) // retry ONCE
+  }
+
+  if (!result.res.ok) throw new ApiError(result.res.status, result.body)
+
+  // 204 No Content has an empty body, so this returns undefined.
+  return result.body as T
 }
