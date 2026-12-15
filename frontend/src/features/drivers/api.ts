@@ -15,5 +15,5 @@ export function updateDriver({ id, data }: { id: number; data: DriverPatch }) {
 }
 
 export function deleteDriver(id: number) {
-  return apiClient<Driver>(`/api/drivers/${id}/`, { method: 'DELETE' })
+  return apiClient<void>(`/api/drivers/${id}/`, { method: 'DELETE' })
 }

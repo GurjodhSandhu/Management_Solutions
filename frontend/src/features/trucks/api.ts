@@ -15,5 +15,5 @@ export function updateTruck({ id, data }: { id: number; data: TruckPatch }) {
 }
 
 export function deleteTruck(id: number) {
-  return apiClient<Truck>(`/api/trucks/${id}/`, { method: 'DELETE' })
+  return apiClient<void>(`/api/trucks/${id}/`, { method: 'DELETE' })
 }

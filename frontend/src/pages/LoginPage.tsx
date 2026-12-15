@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { Navigate, useLocation } from 'react-router'   // NEW
 import { ApiError } from '../lib/apiClient.ts'
 import { useAuth } from '../features/auth/useAuth.ts'
 
@@ -21,7 +22,10 @@ function messageFor(err: unknown): string {
 }
 
 export default function LoginPage() {
-  const { login } = useAuth()
+  const { login, status } = useAuth()                  // CHANGED: also read status
+  const location = useLocation()                       // NEW
+  const from = (location.state as { from?: string } | null)?.from ?? '/'   // NEW
+
   const [serverError, setServerError] = useState<string | null>(null)
   const {
     register,
@@ -29,12 +33,16 @@ export default function LoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({ resolver: zodResolver(schema) })
 
+  // NEW: these go AFTER every hook above, never before.
+  if (status === 'loading') return <p>Restoring session…</p>
+  if (status === 'authenticated') return <Navigate to={from} replace />
+
   async function onSubmit(values: LoginFormValues) {
     setServerError(null)
     try {
       await login(values.username, values.password)
-      // No navigation needed: status flips to 'authenticated' and the gate
-      // in App.tsx swaps this page for the app.
+      // CHANGED: no navigation call needed. status flips to 'authenticated',
+      // this component re-renders, and the <Navigate> above sends the user on.
     } catch (err) {
       setServerError(messageFor(err))
     }
