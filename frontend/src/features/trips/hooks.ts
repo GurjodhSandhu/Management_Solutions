@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {createTrip, getTrips, updateTrip, deleteTrip} from './api'
+import {createTrip, getTrips, updateTrip, deleteTrip, startTrip} from './api'
 
 export function useTrips() {
   return useQuery({
@@ -38,4 +38,17 @@ export function useDeleteTrip() {
       queryClient.invalidateQueries({ queryKey: ['trips'] })
     },
   })
+}
+
+export function useStartTrips() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: startTrip,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['trips'] })
+    }
+
+  })
+
 }

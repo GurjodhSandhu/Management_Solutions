@@ -17,3 +17,8 @@ export function updateTrip({ id, data }: { id: number; data: TripPatch }) {
 export function deleteTrip(id: number) {
   return apiClient<Trip>(`/api/trips/${id}/`, { method: 'DELETE' })
 }
+
+export function startTrip(id: number){
+
+  return apiClient<Trip>(`/api/trips/${id}/start/`, { method: 'POST' })
+}

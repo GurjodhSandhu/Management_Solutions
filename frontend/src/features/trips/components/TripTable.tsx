@@ -6,9 +6,10 @@ interface TripTableProps {
   trips: Trip[]
   onEdit: (trip: Trip) => void // the table only reports the click; the page decides what happens
   onDelete: (trip: Trip) => void
+  onStart: (trip: Trip) => void
 }
 
-function TripTable({ trips, onEdit, onDelete }: TripTableProps) {
+function TripTable({ trips, onEdit, onDelete, onStart }: TripTableProps) {
   if (trips.length === 0) {
     return <p>No trips yet</p>
   }
@@ -51,7 +52,14 @@ function TripTable({ trips, onEdit, onDelete }: TripTableProps) {
               </button>
               <button type="button" onClick={() => onDelete(trip)}>
                 Delete
+
               </button>
+              {trip.status === 'plan' && (
+              <button type="button" onClick={() => onStart(trip)}>
+                Start
+              </button>
+              )}
+
             </td>
           </tr>
         ))}
