@@ -2,13 +2,13 @@ import { useState } from 'react'
 import TripTable from '../features/trips/components/TripTable'
 import TripInputForm from '../features/trips/components/TripInputForm'
 import TripUpdateForm from '../features/trips/components/TripUpdateForm'
-import { useTrips, useDeleteTrip, useStartTrips } from '../features/trips/hooks'
+import { useTrips, useDeleteTrip, useStartTrip } from '../features/trips/hooks'
 import type {Trip} from "../features/trips/types.ts";
 
 function TripPage() {
   const { data, isLoading, error } = useTrips()
   const deleteTrip = useDeleteTrip()
-  const startTrip = useStartTrips()
+  const startTrip = useStartTrip()
 
   function handleDelete(trip: Trip) {
     if (!window.confirm(`Delete trip ${trip.id}?`)) return
@@ -36,8 +36,8 @@ function TripPage() {
     <div>
       <h1>Trips</h1>
 
-      {isLoading && <p>Loading drivers…</p>}
-      {error && <p role="alert">Couldn't load drivers: {error.message}</p>}
+      {isLoading && <p>Loading trips…</p>}
+      {error && <p role="alert">Couldn't load trips: {error.message}</p>}
 
 
       {startTrip.isError && (

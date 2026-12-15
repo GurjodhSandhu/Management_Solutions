@@ -40,13 +40,15 @@ export function useDeleteTrip() {
   })
 }
 
-export function useStartTrips() {
+export function useStartTrip() {
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: startTrip,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['trips'] })
+      queryClient.invalidateQueries({ queryKey: ['drivers'] })
+      queryClient.invalidateQueries({ queryKey: ['trucks'] })
     }
 
   })

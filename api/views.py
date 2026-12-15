@@ -3,7 +3,7 @@ from typing import Any
 from django.db.models import Model
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -21,7 +21,9 @@ class LoginThrottleView(TokenObtainPairView):
     throttle_scope = "login"
 
 class LogoutView(APIView):
-    permission_classes = [IsAuthenticated]
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
 
     def post(self, request):
         refresh = request.data.get("refresh")
@@ -39,12 +41,14 @@ class MeView(APIView):
 
     def get(self, request):
         user = request.user
-        role = user.groups.first().name if user.groups.exists() else None
+        group = user.groups.order_by("name").first()
+        role = "admin" if user.is_superuser else (group.name if group else None)
 
         return Response({
             "id": user.id,
             "username": user.username,
             "role": role,
+            "is_superuser": user.is_superuser,
         })
 
 class TruckViewSet(viewsets.ModelViewSet):
