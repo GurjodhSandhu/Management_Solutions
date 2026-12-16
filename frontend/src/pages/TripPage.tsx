@@ -2,13 +2,16 @@ import { useState } from 'react'
 import TripTable from '../features/trips/components/TripTable'
 import TripInputForm from '../features/trips/components/TripInputForm'
 import TripUpdateForm from '../features/trips/components/TripUpdateForm'
-import { useTrips, useDeleteTrip, useStartTrip } from '../features/trips/hooks'
+import { useTrips, useDeleteTrip, useStartTrip, useCompleteTrip, useCancelTrip, useIncompleteTrip } from '../features/trips/hooks'
 import type {Trip} from "../features/trips/types.ts";
 
 function TripPage() {
   const { data, isLoading, error } = useTrips()
   const deleteTrip = useDeleteTrip()
   const startTrip = useStartTrip()
+  const completeTrip = useCompleteTrip()
+  const incompleteTrip = useIncompleteTrip()
+  const cancelTrip = useCancelTrip()
 
   function handleDelete(trip: Trip) {
     if (!window.confirm(`Delete trip ${trip.id}?`)) return
@@ -21,7 +24,24 @@ function TripPage() {
   function handleStartTrip(trip: Trip) {
     if (!window.confirm(`Start trip ${trip.id}?`)) return
     startTrip.mutate(trip.id)
-    }
+  }
+
+  function handleCompleteTrip(trip: Trip) {
+    if (!window.confirm(`Complete trip ${trip.id}? This can't be undone.`)) return
+    completeTrip.mutate(trip.id)
+  }
+  function handleIncompleteTrip(trip: Trip) {
+    if (!window.confirm(`Mark trip ${trip.id} incomplete? This can't be undone.`)) return
+    incompleteTrip.mutate(trip.id)
+  }
+  function handleCancelTrip(trip: Trip) {
+    if (!window.confirm(`Cancel trip ${trip.id}? This can't be undone.`)) return
+    cancelTrip.mutate(trip.id)
+  }
+
+  // one message for whichever action failed
+  const actionError = [startTrip, completeTrip, incompleteTrip, cancelTrip]
+    .find((m) => m.isError)?.error
 
 
   // when the list refreshes after a save. Looking it up from the list keeps it current.
@@ -40,18 +60,18 @@ function TripPage() {
       {error && <p role="alert">Couldn't load trips: {error.message}</p>}
 
 
-      {startTrip.isError && (
-    <p role="alert">
-      {startTrip.error.message}
-    </p>
+      {actionError && <p role="alert">{actionError.message}</p>}
 
-
-      )}
-      {data && (
-        <TripTable trips={data.results}
-                   onEdit={(trip) => setEditingId(trip.id)}
-                   onDelete={handleDelete}
-                   onStart={handleStartTrip} />
+       {data && (
+        <TripTable
+          trips={data.results}
+          onEdit={(trip) => setEditingId(trip.id)}
+          onDelete={handleDelete}
+          onStart={handleStartTrip}
+          onComplete={handleCompleteTrip}
+          onIncomplete={handleIncompleteTrip}
+          onCancel={handleCancelTrip}
+        />
       )}
 
       {editingTrip ? (

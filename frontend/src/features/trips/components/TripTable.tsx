@@ -4,12 +4,18 @@ import { formatDateTime } from '../../../lib/format'
 
 interface TripTableProps {
   trips: Trip[]
-  onEdit: (trip: Trip) => void // the table only reports the click; the page decides what happens
+  onEdit: (trip: Trip) => void
   onDelete: (trip: Trip) => void
   onStart: (trip: Trip) => void
+  onComplete: (trip: Trip) => void
+  onIncomplete: (trip: Trip) => void
+  onCancel: (trip: Trip) => void
 }
 
-function TripTable({ trips, onEdit, onDelete, onStart }: TripTableProps) {
+function TripTable({
+  trips, onEdit, onDelete, onStart, onComplete, onIncomplete, onCancel,
+}: TripTableProps) {
+
   if (trips.length === 0) {
     return <p>No trips yet</p>
   }
@@ -53,12 +59,18 @@ function TripTable({ trips, onEdit, onDelete, onStart }: TripTableProps) {
               <button type="button" onClick={() => onDelete(trip)}>
                 Delete
 
-              </button>
-              {trip.status === 'plan' && (
-              <button type="button" onClick={() => onStart(trip)}>
-                Start
-              </button>
-              )}
+              </button>{trip.status === 'plan' && (
+              <>
+            <button type="button" onClick={() => onStart(trip)}>Start</button>
+            <button type="button" onClick={() => onCancel(trip)}>Cancel</button>
+            </>
+            )}
+          {trip.status === 'inpro' && (
+          <>
+            <button type="button" onClick={() => onComplete(trip)}>Complete</button>
+            <button type="button" onClick={() => onIncomplete(trip)}>Incomplete</button>
+          </>
+        )}
 
             </td>
           </tr>

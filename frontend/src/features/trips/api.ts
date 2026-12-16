@@ -22,3 +22,30 @@ export function startTrip(id: number){
 
   return apiClient<Trip>(`/api/trips/${id}/start/`, { method: 'POST' })
 }
+
+export function cancelTrip(id: number){
+
+  return apiClient<Trip>(`/api/trips/${id}/cancel/`, { method: 'POST' })
+}
+
+export function completeTrip(id: number) {
+  return apiClient<Trip>(`/api/trips/${id}/complete/`, { method: 'POST' })
+}
+
+export function incompleteTrip(id: number) {
+  return apiClient<Trip>(`/api/trips/${id}/incomplete/`, { method: 'POST' })
+}
+
+export function assignDriver({ id, driver }: { id: number; driver: number }) {
+  return apiClient<Trip>(`/api/trips/${id}/assign_driver/`, {
+    method: 'POST',
+    body: { driver },
+  })
+}
+
+export function assignTruck({ id, truck }: { id: number; truck: number }) {
+  return apiClient<Trip>(`/api/trips/${id}/assign_truck/`, {
+    method: 'POST',
+    body: { truck },
+  })
+}
