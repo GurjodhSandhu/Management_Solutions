@@ -5,6 +5,7 @@ import TruckUpdateForm from '../features/trucks/components/TruckUpdateForm'
 import { useTrucks, useDeleteTruck } from '../features/trucks/hooks'
 import type {Truck} from "../features/trucks/types.ts";
 
+
 function TruckPage() {
   const { data, isLoading, error } = useTrucks()
   const deleteTruck = useDeleteTruck()

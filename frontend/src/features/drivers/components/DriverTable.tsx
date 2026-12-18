@@ -11,6 +11,7 @@ function DriverTable({ drivers, onEdit, onDelete }: DriverTableProps) {
     return <p>No trucks yet</p>
   }
     return (
+        <div className="flex flex-col gap-6 p-8 text-primary">
         <table>
             <thead>
             <tr>
@@ -44,6 +45,7 @@ function DriverTable({ drivers, onEdit, onDelete }: DriverTableProps) {
 
             </tbody>
         </table>
+            </div>
 
     )
 }
