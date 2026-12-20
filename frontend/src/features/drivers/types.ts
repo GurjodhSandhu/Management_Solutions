@@ -1,4 +1,4 @@
-export type DriverStatus = 'AV' | 'UNAV'
+export type DriverStatus = 'av' | 'ua'
 
 // What the API returns.
 export interface Driver {
@@ -24,8 +24,8 @@ export interface DriverInput {
 
 // Display labels for the codes the backend uses. Mirrors Driver.driverstatus in Django.
 export const DRIVER_STATUS_LABELS: Record<DriverStatus, string> = {
-  AV: 'AVAILABLE',
-  UNAV: 'UNAVAILABLE',
+  av: 'Available',
+  ua: 'Unavailable',
 }
 
 export type DriverPatch = {

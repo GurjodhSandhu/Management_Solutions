@@ -10,7 +10,7 @@ import type { DriverInput, DriverStatus } from '../types'
 const driverFormSchema = z.object({
   driver_name: z.string(),
   driver_licensenumber: z.string(),
-  driver_status: z.enum(['AV','UNAV']),
+  driver_status: z.enum(['av','ua']),
 })
 
 type DriverFormValues = z.infer<typeof driverFormSchema>
@@ -25,7 +25,7 @@ const FIELD_NAMES: FieldName[] = [
 const defaultValues: DriverFormValues = {
   driver_name: '',
   driver_licensenumber: '',
-  driver_status: 'AV',
+  driver_status: 'av',
 }
 
 /* ---------- 2. Describe the text inputs as data, not copy-pasted JSX ---------- */

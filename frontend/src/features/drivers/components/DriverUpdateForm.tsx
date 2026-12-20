@@ -10,7 +10,7 @@ import type {Driver, DriverPatch, DriverStatus } from '../types'
 const driverFormSchema = z.object({
   driver_name: z.string(),
   driver_licensenumber: z.string(),
-  driver_status: z.enum(['AV','UNAV']),
+  driver_status: z.enum(['av','ua']),
 })
 
 type DriverFormValues = z.infer<typeof driverFormSchema>
@@ -46,7 +46,7 @@ function driverToFormValues(driver: Driver): DriverFormValues {
   return {
     driver_name: driver.driver_name ?? '',
     driver_licensenumber: driver.driver_licensenumber ?? '',
-    driver_status: driver.driver_status ?? 'AV',
+    driver_status: driver.driver_status ?? 'av',
   }
 }
 
