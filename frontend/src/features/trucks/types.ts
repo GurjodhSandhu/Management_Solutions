@@ -14,9 +14,8 @@ export interface Truck {
   truck_location?: TruckLocation
 }
 
-// What the client is allowed to send when creating a truck.
-// No `id` (server assigns it) and no `truck_status` (read-only in your serializer,
-// the backend decides it). Optional fields are omitted when left blank.
+// What the client may send when creating a truck.
+// No `id` (server assigns it). New trucks start as Available; status is only changed when editing.
 export interface TruckInput {
   vin: string
   brand?: string
@@ -37,4 +36,9 @@ export const TRUCK_LOCATION_LABELS: Record<TruckLocation, string> = {
 
 export type TruckPatch = {
   [K in keyof TruckInput]?: TruckInput[K] | null
+} & { truck_status?: TruckStatus }
+
+export interface TruckListParams {
+  status?: TruckStatus
+  page?: number
 }

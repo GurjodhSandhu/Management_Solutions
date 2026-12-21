@@ -1,10 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {createTruck, getTrucks, updateTruck, deleteTruck} from './api'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { TruckListParams } from './types'
 
-export function useTrucks() {
+export function useTrucks(params: TruckListParams = {}) {
   return useQuery({
-    queryKey: ['trucks'],
-    queryFn: getTrucks,
+    queryKey: ['trucks', params],
+    queryFn: () => getTrucks(params),
+    placeholderData: keepPreviousData,
   })
 }
 

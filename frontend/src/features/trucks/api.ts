@@ -1,9 +1,13 @@
 import type { Paginated } from '../../lib/types.ts'
-import type {Truck, TruckInput, TruckPatch} from './types.ts'
 import { apiClient } from "../../lib/apiClient.ts";
+import type { Truck, TruckInput, TruckListParams, TruckPatch } from './types.ts'
 
-export function getTrucks() {
-  return apiClient<Paginated<Truck>>('/api/trucks/')
+export function getTrucks(params: TruckListParams = {}) {
+  const query = new URLSearchParams()
+  if (params.status) query.set('truck_status', params.status)
+  if (params.page && params.page > 1) query.set('page', String(params.page))
+  const qs = query.toString()
+  return apiClient<Paginated<Truck>>(`/api/trucks/${qs ? `?${qs}` : ''}`)
 }
 
 export function createTruck(data: TruckInput) {
