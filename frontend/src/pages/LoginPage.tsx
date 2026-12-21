@@ -2,29 +2,34 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Navigate, useLocation } from 'react-router'   // NEW
+import { Navigate, useLocation } from 'react-router'
+import { CircleAlert, Truck } from 'lucide-react'
 import { ApiError } from '../lib/apiClient.ts'
 import { useAuth } from '../features/auth/useAuth.ts'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
-const schema = z.object({
+const schema = z.object({                                   // unchanged
   username: z.string().min(1, 'Enter your username'),
   password: z.string().min(1, 'Enter your password'),
 })
 type LoginFormValues = z.infer<typeof schema>
 
-function messageFor(err: unknown): string {
+function messageFor(err: unknown): string {                 // unchanged
   if (err instanceof ApiError) {
     if (err.status === 401) return 'Incorrect username or password.'
     if (err.status === 429) return 'Too many attempts. Wait a minute and try again.'
-    return err.message // network down, 5xx, etc. already have readable text
+    return err.message
   }
   return 'Something went wrong. Try again.'
 }
 
 export default function LoginPage() {
-  const { login, status } = useAuth()                  // CHANGED: also read status
-  const location = useLocation()                       // NEW
-  const from = (location.state as { from?: string } | null)?.from ?? '/'   // NEW
+  const { login, status } = useAuth()                       // unchanged
+  const location = useLocation()
+  const from = (location.state as { from?: string } | null)?.from ?? '/'
 
   const [serverError, setServerError] = useState<string | null>(null)
   const {
@@ -33,48 +38,86 @@ export default function LoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({ resolver: zodResolver(schema) })
 
-  // NEW: these go AFTER every hook above, never before.
-  if (status === 'loading') return <p>Restoring session…</p>
+  if (status === 'loading') {
+    return (
+      <p role="status" className="p-8 text-center text-sm text-muted-foreground">
+        Restoring session…
+      </p>
+    )
+  }
   if (status === 'authenticated') return <Navigate to={from} replace />
 
-  async function onSubmit(values: LoginFormValues) {
+  async function onSubmit(values: LoginFormValues) {        // unchanged
     setServerError(null)
     try {
       await login(values.username, values.password)
-      // CHANGED: no navigation call needed. status flips to 'authenticated',
-      // this component re-renders, and the <Navigate> above sends the user on.
     } catch (err) {
       setServerError(messageFor(err))
     }
   }
 
   return (
-    <main style={{ maxWidth: 360, margin: '4rem auto', padding: '0 1rem' }}>
-      <h1>Fleet Management</h1>
-      <form onSubmit={handleSubmit(onSubmit)} noValidate>
-        <div>
-          <label htmlFor="username">Username</label>
-          <input id="username" autoComplete="username" {...register('username')} />
-          {errors.username && <p role="alert">{errors.username.message}</p>}
-        </div>
+    <main className="flex min-h-dvh items-center justify-center p-4">
+      <Card className="w-full max-w-sm">
+        <CardHeader className="justify-items-center gap-3 text-center">
+          <div className="flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+            <Truck className="size-5" />
+          </div>
+          <h1 className="text-2xl">Fleet Manager</h1>
+          <CardDescription>Sign in to manage trips, trucks and drivers.</CardDescription>
+        </CardHeader>
 
-        <div>
-          <label htmlFor="password">Password</label>
-          <input
-            id="password"
-            type="password"
-            autoComplete="current-password"
-            {...register('password')}
-          />
-          {errors.password && <p role="alert">{errors.password.message}</p>}
-        </div>
+        <CardContent>
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="username">Username</Label>
+              <Input
+                id="username"
+                autoComplete="username"
+                aria-invalid={!!errors.username}
+                aria-describedby={errors.username ? 'username-error' : undefined}
+                {...register('username')}
+              />
+              {errors.username && (
+                <p id="username-error" role="alert" className="text-xs text-destructive">
+                  {errors.username.message}
+                </p>
+              )}
+            </div>
 
-        {serverError && <p role="alert">{serverError}</p>}
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                aria-invalid={!!errors.password}
+                aria-describedby={errors.password ? 'password-error' : undefined}
+                {...register('password')}
+              />
+              {errors.password && (
+                <p id="password-error" role="alert" className="text-xs text-destructive">
+                  {errors.password.message}
+                </p>
+              )}
+            </div>
 
-        <button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Signing in…' : 'Sign in'}
-        </button>
-      </form>
+            {serverError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-lg bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+              >
+                <CircleAlert className="mt-0.5 size-4 shrink-0" />
+                <p>{serverError}</p>
+              </div>
+            )}
+
+            <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+              {isSubmitting ? 'Signing in…' : 'Sign in'}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
     </main>
   )
 }

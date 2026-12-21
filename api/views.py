@@ -55,7 +55,7 @@ class TruckViewSet(viewsets.ModelViewSet):
     queryset = Truck.objects.all().order_by("id")
     serializer_class = TruckSerializer
     permission_classes = [IsAuthenticated,IsAdminOrDispatcher]
-
+    filterset_fields = ['truck_status']
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)

@@ -1,3 +1,6 @@
+import TableSkeletonRows from '@/components/TableSkeletonRows'
+import { Skeleton } from '@/components/ui/skeleton'
+import { toast } from 'sonner'
 import { useState } from 'react'
 import TableStateRow from '@/components/TableStateRow'
 import {
@@ -21,7 +24,6 @@ import {
 
 import { Link } from 'react-router'
 import { Plus, Trash2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -32,6 +34,9 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import StatusBadge from '@/components/StatusBadge'
+import ConfirmDialog from '@/components/ConfirmDialog'
+
+import { Button } from '@/components/ui/button'
 export default function PlaygroundPage() {
   type Mode = 'data' | 'loading' | 'empty' | 'error'
   const [mode, setMode] = useState<Mode>('data')
@@ -40,11 +45,23 @@ export default function PlaygroundPage() {
   { id: 2, name: 'Priya Nair', license: 'BC-7654321', status: 'ua', truck: '004353' },
   { id: 3, name: 'Lee Chan', license: 'BC-1112223', status: 'av', truck: '-' },
 ]
+  const [confirmOpen, setConfirmOpen] = useState(false)
+const [deleting, setDeleting] = useState(false)
+
+function fakeDelete() {
+  setDeleting(true)
+  setTimeout(() => {
+    setDeleting(false)
+    setConfirmOpen(false)
+    toast.success('driver sam deleted')
+  }, 1500)
+}
 
   return (
     <div className="flex max-w-xl flex-col gap-8 p-4">
       <section className="flex flex-col gap-3">
   <h2>Status badges</h2>
+
   <div className="flex flex-wrap gap-2">
     <StatusBadge kind="trip" status="plan" />
     <StatusBadge kind="trip" status="inpro" />
@@ -65,62 +82,68 @@ export default function PlaygroundPage() {
     <StatusBadge kind="driver" status={null} />
   </div>
 </section>
-      <section className="flex flex-col gap-4">
-  <h2>Table states</h2>
+            <section className="flex flex-col gap-4">
+        <h2>Table states</h2>
 
-  <div className="flex flex-col gap-2">
-    <Label htmlFor="mode">Show state</Label>
-    <Select value={mode} onValueChange={(value) => setMode(value as Mode)}>
-      <SelectTrigger id="mode" className="w-48">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="data">Data</SelectItem>
-        <SelectItem value="loading">Loading</SelectItem>
-        <SelectItem value="empty">Empty</SelectItem>
-        <SelectItem value="error">Error</SelectItem>
-      </SelectContent>
-    </Select>
-  </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="mode">Show state</Label>
+          <Select value={mode} onValueChange={(value) => setMode(value as Mode)}>
+            <SelectTrigger id="mode" className="w-48">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="data">Data</SelectItem>
+              <SelectItem value="loading">Loading</SelectItem>
+              <SelectItem value="empty">Empty</SelectItem>
+              <SelectItem value="error">Error</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
 
-  <Card className="gap-0 py-0">
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Name</TableHead>
-          <TableHead>License</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead>Truck</TableHead>
-          <TableHead className="text-right">Actions</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {mode === 'loading' && (
-          <TableStateRow colSpan={5} variant="loading">Loading drivers…</TableStateRow>
-        )}
-        {mode === 'error' && (
-          <TableStateRow colSpan={5} variant="error">Couldn't load drivers. Try again.</TableStateRow>
-        )}
-        {mode === 'empty' && (
-          <TableStateRow colSpan={5} variant="empty">No drivers yet. Add your first one.</TableStateRow>
-        )}
-        {mode === 'data' &&
-          drivers.map((driver) => (
-            <TableRow key={driver.id}>
-              <TableCell className="font-semibold">{driver.name}</TableCell>
-              <TableCell className="tabular-nums">{driver.license}</TableCell>
-<TableCell><StatusBadge kind="driver" status={driver.status} /></TableCell>
-              <TableCell className="text-muted-foreground tabular-nums">{driver.truck}</TableCell>
-              <TableCell className="text-right">
-                <Button variant="ghost" size="sm">Edit</Button>
-                <Button variant="ghost" size="sm" className="text-destructive">Delete</Button>
-              </TableCell>
-            </TableRow>
-          ))}
-      </TableBody>
-    </Table>
-  </Card>
-</section>
+        <Card className="gap-0 py-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>License</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Truck</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {mode === 'loading' && <TableSkeletonRows columns={5} />}
+              {mode === 'error' && (
+                <TableStateRow colSpan={5} variant="error">Couldn't load drivers. Try again.</TableStateRow>
+              )}
+              {mode === 'empty' && (
+                <TableStateRow colSpan={5} variant="empty">No drivers yet. Add your first one.</TableStateRow>
+              )}
+              {mode === 'data' &&
+                drivers.map((driver) => (
+                  <TableRow key={driver.id}>
+                    <TableCell className="font-semibold">{driver.name}</TableCell>
+                    <TableCell className="tabular-nums">{driver.license}</TableCell>
+                    <TableCell><StatusBadge kind="driver" status={driver.status} /></TableCell>
+                    <TableCell className="text-muted-foreground tabular-nums">{driver.truck}</TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="ghost" size="sm">Edit</Button>
+                      <Button variant="ghost" size="sm" className="text-destructive">Delete</Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+            </TableBody>
+          </Table>
+        </Card>
+
+        <Card>
+          <CardContent className="flex flex-col gap-3">
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-9 w-16" />
+            <Skeleton className="h-3 w-36" />
+          </CardContent>
+        </Card>
+      </section>
       <section className="flex flex-col gap-3">
         <h2>Variants</h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -206,6 +229,35 @@ export default function PlaygroundPage() {
           </Select>
         </div>
       </section>
+      <Button variant="destructive" onClick={() => setConfirmOpen(true)}>
+  Delete driver
+</Button>
+
+<ConfirmDialog
+  open={confirmOpen}
+  onOpenChange={setConfirmOpen}
+  title="Delete Sam Dhillon?"
+  description="This permanently removes the driver. This cannot be undone."
+  confirmLabel="Delete driver"
+  destructive
+  pending={deleting}
+  onConfirm={fakeDelete}
+/>
+      <div className="flex flex-wrap gap-2">
+  <Button variant="outline" onClick={() => toast('Plain message')}>Default</Button>
+  <Button variant="outline" onClick={() => toast.success('Trip 31 started')}>Success</Button>
+  <Button variant="outline" onClick={() => toast.error('Could not save truck')}>Error</Button>
+  <Button
+    variant="outline"
+    onClick={() =>
+      toast.error('Could not delete driver', {
+        description: 'This driver is assigned to an active trip.',
+      })
+    }
+  >
+    Error with detail
+  </Button>
+</div>
     </div>
   )
 }
