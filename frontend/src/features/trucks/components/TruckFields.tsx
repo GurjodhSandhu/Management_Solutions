@@ -9,7 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { LOCATION_OPTIONS, STATUS_OPTIONS, TEXT_INPUTS } from '../truckForm'
+import { LOCATION_OPTIONS, TEXT_INPUTS } from '../truckForm'
 import type { TruckFormValues } from '../truckForm'
 
 interface TruckFieldsProps {
@@ -26,7 +26,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   )
 }
 
-export default function TruckFields({ form, showStatus = false }: TruckFieldsProps) {
+export default function TruckFields({ form }: TruckFieldsProps) {
   const {
     register,
     control,
@@ -76,34 +76,6 @@ export default function TruckFields({ form, showStatus = false }: TruckFieldsPro
         />
         <FieldError id="truck_location-error" message={errors.truck_location?.message} />
       </div>
-
-      {showStatus && (
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="truck_status">Status</Label>
-          <Controller
-            name="truck_status"
-            control={control}
-            render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger id="truck_status" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {STATUS_OPTIONS.map(([value, label]) => (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          />
-          <p className="text-xs text-muted-foreground">
-            Unavailable is set automatically while a truck is on a trip.
-          </p>
-          <FieldError id="truck_status-error" message={errors.truck_status?.message} />
-        </div>
-      )}
     </div>
   )
 }

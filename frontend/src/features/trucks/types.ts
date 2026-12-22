@@ -36,8 +36,7 @@ export const TRUCK_LOCATION_LABELS: Record<TruckLocation, string> = {
 
 export type TruckPatch = {
   [K in keyof TruckInput]?: TruckInput[K] | null
-} & { truck_status?: TruckStatus }
-
+}
 export interface TruckListParams {
   status?: TruckStatus
   page?: number

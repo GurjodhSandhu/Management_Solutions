@@ -21,7 +21,6 @@ function truckToFormValues(truck: Truck): TruckFormValues {
     year: truck.year?.toString() ?? '',
     mileage: truck.mileage?.toString() ?? '',
     truck_location: truck.truck_location ?? 'AT',
-    truck_status: truck.truck_status ?? 'AV',
   }
 }
 
@@ -36,7 +35,6 @@ function toTruckPatch(values: TruckFormValues): TruckPatch {
     year: values.year === '' ? null : Number(values.year),
     mileage: values.mileage === '' ? null : Number(values.mileage),
     truck_location: values.truck_location,
-    truck_status: values.truck_status,
   }
 }
 

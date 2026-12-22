@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { TRUCK_LOCATION_LABELS } from './types'
-import type { TruckLocation, TruckStatus } from './types'
+import type { TruckLocation } from './types'
 
 // Mirrors core/models/truck.py. Inputs give strings, so numbers are strings here
 // and are converted once, right before sending.
@@ -24,14 +24,13 @@ export const truckFormSchema = z.object({
   year: optionalInteger('Year', 1900, 2100),
   mileage: optionalInteger('Mileage', 0, 2147483647),
   truck_location: z.enum(['IT', 'AT', 'AD', 'OR']),
-  truck_status: z.enum(['AV', 'UNAV', 'IR', 'OOS']),
 })
 
 export type TruckFormValues = z.infer<typeof truckFormSchema>
 export type FieldName = keyof TruckFormValues
 
 export const FIELD_NAMES: FieldName[] = [
-  'vin', 'brand', 'make', 'plate', 'year', 'mileage', 'truck_location', 'truck_status',
+  'vin', 'brand', 'make', 'plate', 'year', 'mileage', 'truck_location',
 ]
 
 export interface TextInputConfig {
@@ -53,15 +52,9 @@ export const TEXT_INPUTS: TextInputConfig[] = [
 
 export const LOCATION_OPTIONS = Object.entries(TRUCK_LOCATION_LABELS) as [TruckLocation, string][]
 
-export const STATUS_OPTIONS: [TruckStatus, string][] = [
-  ['AV', 'Available'],
-  ['UNAV', 'Unavailable'],
-  ['IR', 'In repair'],
-  ['OOS', 'Out of service'],
-]
 
 export const emptyTruckValues: TruckFormValues = {
   vin: '', brand: '', make: '', plate: '', year: '', mileage: '',
   truck_location: 'AT', // matches the model default: new trucks start at the depot
-  truck_status: 'AV',
+
 }
