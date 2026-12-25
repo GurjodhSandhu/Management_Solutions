@@ -77,7 +77,8 @@ class TruckViewSet(viewsets.ModelViewSet):
 
 
 class DriverViewSet(viewsets.ModelViewSet):
-    queryset = Driver.objects.all().order_by("id")
+    queryset = Driver.objects.select_related("truck").order_by("id")
+    filterset_fields = ['driver_status']
     serializer_class = DriverSerializer
     permission_classes = [IsAuthenticated,IsAdminOrDispatcher]
 

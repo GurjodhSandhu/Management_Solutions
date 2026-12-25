@@ -13,7 +13,8 @@ import TruckInputForm from '../features/trucks/components/TruckInputForm'
 import TruckUpdateForm from '../features/trucks/components/TruckUpdateForm'
 import { useTrucks, useDeleteTruck } from '../features/trucks/hooks'
 import type { Truck, TruckStatus } from '../features/trucks/types.ts'
-
+import { toast } from 'sonner'
+import ConfirmDialog from '@/components/ConfirmDialog'
 const STATUS_TABS = [
   { value: '', label: 'All' },
   { value: 'AV', label: 'Available' },
@@ -25,6 +26,11 @@ const STATUS_TABS = [
 function TruckPage() {
   const [status, setStatus] = useState<TruckStatus | ''>('')
   const [page, setPage] = useState(1)
+
+    // The delete confirmation. `deleteTarget` stays set while the dialog fades out,
+  // so its text doesn't go blank; `confirmOpen` controls visibility.
+  const [deleteTarget, setDeleteTarget] = useState<Truck | null>(null)
+  const [confirmOpen, setConfirmOpen] = useState(false)
 
   // The side panel. `open` shows or hides it; `target` remembers what it shows so the
   // content doesn't vanish while it slides out; `openCount` gives each opening a fresh form.
@@ -55,12 +61,23 @@ function TruckPage() {
     setPage(1) // page 2 of a smaller result doesn't exist; the server would answer 404
   }
 
-  function handleDelete(truck: Truck) {
-    if (!window.confirm(`Delete truck ${truck.vin ?? truck.id}?`)) return
-    deleteTruck.mutate(truck.id, {
+    function requestDelete(truck: Truck) {
+    setDeleteTarget(truck)
+    setConfirmOpen(true)
+  }
+
+  function confirmDelete() {
+    if (!deleteTarget) return
+    deleteTruck.mutate(deleteTarget.id, {
       onSuccess: () => {
+        toast.success(`Truck ${deleteTarget.vin} deleted`)
+        setConfirmOpen(false)
         // Deleting the only row on the last page would leave us on a page that no longer exists.
         if (page > 1 && data?.results.length === 1) setPage(page - 1)
+      },
+      onError: (error) => {
+        setConfirmOpen(false)
+        toast.error('Could not delete truck', { description: error.message })
       },
     })
   }
@@ -96,7 +113,7 @@ function TruckPage() {
           isLoading={isLoading}
           errorMessage={error?.message ?? null}
           onEdit={(truck) => openPanel(truck.id)}
-          onDelete={handleDelete}
+          onDelete={requestDelete}
         />
         <PaginationBar page={page} pageCount={pageCount} onPageChange={setPage} />
       </Card>
@@ -124,6 +141,16 @@ function TruckPage() {
           )}
         </SheetContent>
       </Sheet>
+            <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title="Delete this truck?"
+        description={`Truck ${deleteTarget?.vin ?? ''} will be permanently removed. This can't be undone.`}
+        confirmLabel="Delete truck"
+        destructive
+        pending={deleteTruck.isPending}
+        onConfirm={confirmDelete}
+      />
     </div>
   )
 }

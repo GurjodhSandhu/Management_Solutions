@@ -25,6 +25,10 @@ def update_driver(driver_id: int, data: dict) -> Driver:
     if driver is None:
         raise ValidationError(f"There is no driver with id: {driver_id}")
 
+    new_status = data.get("driver_status")
+    if new_status is not None and new_status != driver.driver_status and driver.get_trips_active().exists():
+        raise ValidationError("Driver is on an active trip; their status can't be changed.")
+
     for key, value in data.items():
         if key in ALLOWED_DRIVER_UPDATE_FIELDS:
             if key == "truck":

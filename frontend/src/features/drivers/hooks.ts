@@ -1,10 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {createDriver, getDriver, updateDriver, deleteDriver} from './api'
+import { keepPreviousData,useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {createDriver, getDrivers, updateDriver, deleteDriver} from './api'
 
-export function useDrivers() {
+import type { DriverListParams } from './types'
+export function useDrivers(params: DriverListParams = {}) {
   return useQuery({
-    queryKey: ['drivers'],
-    queryFn: getDriver,
+    queryKey: ['drivers', params],
+    queryFn: () => getDrivers(params),
+    placeholderData: keepPreviousData,
   })
 }
 

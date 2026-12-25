@@ -11,20 +11,13 @@ import {
 } from '@/components/ui/select'
 import { LOCATION_OPTIONS, TEXT_INPUTS } from '../truckForm'
 import type { TruckFormValues } from '../truckForm'
+import FieldError from '@/components/FieldError'
 
 interface TruckFieldsProps {
   form: UseFormReturn<TruckFormValues>
   showStatus?: boolean
 }
 
-function FieldError({ id, message }: { id: string; message?: string }) {
-  if (!message) return null
-  return (
-    <p id={id} role="alert" className="text-xs text-destructive">
-      {message}
-    </p>
-  )
-}
 
 export default function TruckFields({ form }: TruckFieldsProps) {
   const {

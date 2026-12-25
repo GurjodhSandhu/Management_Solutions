@@ -8,18 +8,20 @@ export interface Driver {
   driver_status?: DriverStatus
   truck?: string | null
   truck_id?: number | null
-
+  truck_vin?: string | null
 }
 
-// What the client is allowed to send when creating a driver.
-// No `id` (server assigns it) and no `truck_status` (read-only in your serializer,
-// the backend decides it). Optional fields are omitted when left blank.
+export interface DriverListParams {
+  status?: DriverStatus
+  page?: number
+}
+
+// What the client may send when creating a driver. No `id` (server assigns it).
+// New drivers start as Available. Truck assignment is not handled here.
 export interface DriverInput {
   driver_name: string
   driver_licensenumber?: string
   driver_status?: DriverStatus
-  truck_id?: string
-
 }
 
 // Display labels for the codes the backend uses. Mirrors Driver.driverstatus in Django.

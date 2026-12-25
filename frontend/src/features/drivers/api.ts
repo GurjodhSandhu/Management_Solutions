@@ -1,9 +1,13 @@
 import type { Paginated } from '../../lib/types.ts'
-import type {Driver, DriverInput, DriverPatch} from './types.ts'
+import type {Driver, DriverInput, DriverListParams, DriverPatch} from './types.ts'
 import { apiClient } from "../../lib/apiClient.ts";
 
-export function getDriver() {
-  return apiClient<Paginated<Driver>>('/api/drivers/')
+export function getDrivers(params: DriverListParams = {}) {
+  const query = new URLSearchParams()
+  if (params.status) query.set('driver_status', params.status)
+  if (params.page && params.page > 1) query.set('page', String(params.page))
+  const qs = query.toString()
+  return apiClient<Paginated<Driver>>(`/api/drivers/${qs ? `?${qs}` : ''}`)
 }
 
 export function createDriver(data: DriverInput) {

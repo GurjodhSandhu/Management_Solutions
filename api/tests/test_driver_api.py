@@ -96,3 +96,19 @@ def test_delete_driver_active(admin_client):
     assert res.status_code == 400
     assert Driver.objects.filter(id = driver_id).exists()
     assert admin_client.get(f"/api/drivers/{driver_id}/").status_code == 200
+
+def test_filter_drivers_by_status(admin_client):
+    Driver.objects.create(driver_name="Sam", driver_status=Driver.DriverStatus.AVAILABLE)
+    Driver.objects.create(driver_name="Priya", driver_status=Driver.DriverStatus.UNAVAILABLE)
+    res = admin_client.get("/api/drivers/?driver_status=ua")
+    assert res.status_code == 200
+    assert res.data["count"] == 1
+    assert res.data["results"][0]["driver_name"] == "Priya"
+
+def test_driver_list_includes_truck_vin(admin_client):
+    truck = Truck.objects.create(vin="1HGCM82633A004352")
+    Driver.objects.create(driver_name="Sam", truck=truck)
+    Driver.objects.create(driver_name="Priya")
+    res = admin_client.get("/api/drivers/")
+    assert res.data["results"][0]["truck_vin"] == "1HGCM82633A004352"
+    assert res.data["results"][1]["truck_vin"] is None
