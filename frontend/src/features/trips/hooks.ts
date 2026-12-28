@@ -10,6 +10,7 @@ import {
   incompleteTrip,
   assignDriver,
   assignTruck,
+  getTrip
 } from './api'
 import type { TripListParams } from './types'
 
@@ -124,5 +125,16 @@ export function useAssignTruck() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['trips'] })
     },
+  })
+
+}
+
+export function useTrip(id: number) {
+  return useQuery({
+    // Starts with 'trips', so every existing mutation's invalidateQueries(['trips'])
+    // refreshes this page too, with no changes to those hooks.
+    queryKey: ['trips', 'detail', id],
+    queryFn: () => getTrip(id),
+    enabled: Number.isFinite(id),
   })
 }

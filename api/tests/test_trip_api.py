@@ -275,3 +275,31 @@ def test_trip_cancel_invalid(admin_client): #plan ---> inpro -x-> cancel
     assert res.status_code == 400
     assert trip.status == Trip.TripStatus.IN_PROGRESS
 
+@pytest.mark.parametrize("truck_status", [Truck.TruckStatus.IN_REPAIR, Truck.TruckStatus.OUT_OF_SERVICE])
+def test_assign_truck_rejects_broken_truck(admin_client, truck_status):
+    truck = Truck.objects.create(truck_status=truck_status)
+    trip = Trip.objects.create(start="start", end="end")
+    res = admin_client.post(f"/api/trips/{trip.id}/assign_truck/", {"truck": truck.id}, format="json")
+    assert res.status_code == 400, res.data
+    trip.refresh_from_db()
+    assert trip.truck is None
+
+
+def test_assign_truck_allows_a_busy_truck_for_planning_ahead(admin_client):
+    # Unavailable only means it is on a trip right now. A planned trip may still pick it;
+    # availability is checked again when the trip is started.
+    truck = Truck.objects.create(truck_status=Truck.TruckStatus.UNAVAILABLE)
+    trip = Trip.objects.create(start="start", end="end")
+    res = admin_client.post(f"/api/trips/{trip.id}/assign_truck/", {"truck": truck.id}, format="json")
+    assert res.status_code == 200, res.data
+    trip.refresh_from_db()
+    assert trip.truck == truck
+
+
+def test_assign_driver_allows_a_busy_driver_for_planning_ahead(admin_client):
+    driver = Driver.objects.create(driver_status=Driver.DriverStatus.UNAVAILABLE)
+    trip = Trip.objects.create(start="start", end="end")
+    res = admin_client.post(f"/api/trips/{trip.id}/assign_driver/", {"driver": driver.id}, format="json")
+    assert res.status_code == 200, res.data
+    trip.refresh_from_db()
+    assert trip.driver == driver

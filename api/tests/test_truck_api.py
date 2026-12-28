@@ -90,3 +90,4 @@ def test_filter_trucks_by_status(admin_client):
 def test_filter_trucks_by_bad_status(admin_client):
     res = admin_client.get("/api/trucks/?truck_status=XX")
     assert res.status_code == 400
+

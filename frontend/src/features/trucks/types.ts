@@ -40,4 +40,5 @@ export type TruckPatch = {
 export interface TruckListParams {
   status?: TruckStatus
   page?: number
+  pageSize?: number
 }

@@ -117,6 +117,9 @@ def assign_truck_to_trip(trip_id: int,truck_id: int) -> Trip:
         raise ValidationError(f"There is no trip with id: {trip_id}")
     if trip.status != Trip.TripStatus.PLANNED:
         raise ValidationError("Trip is not in planning process: ")
+    if truck.truck_status in (Truck.TruckStatus.IN_REPAIR, Truck.TruckStatus.OUT_OF_SERVICE):
+        raise ValidationError("Truck is in repair or out of service")
+    trip.truck = truck
     trip.truck = truck
     trip.full_clean()
     trip.save()

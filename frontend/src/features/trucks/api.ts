@@ -6,6 +6,7 @@ export function getTrucks(params: TruckListParams = {}) {
   const query = new URLSearchParams()
   if (params.status) query.set('truck_status', params.status)
   if (params.page && params.page > 1) query.set('page', String(params.page))
+  if (params.pageSize) query.set('page_size', String(params.pageSize))
   const qs = query.toString()
   return apiClient<Paginated<Truck>>(`/api/trucks/${qs ? `?${qs}` : ''}`)
 }

@@ -10,6 +10,10 @@ export function getTrips(params: TripListParams = {}) {
   return apiClient<Paginated<Trip>>(`/api/trips/?${query.toString()}`)
 }
 
+export function getTrip(id: number) {
+  return apiClient<Trip>(`/api/trips/${id}/`)
+}
+
 export function createTrip(data: TripInput) {
   return apiClient<Trip>('/api/trips/', { method: 'POST', body: data })
 }

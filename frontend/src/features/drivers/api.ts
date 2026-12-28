@@ -6,6 +6,7 @@ export function getDrivers(params: DriverListParams = {}) {
   const query = new URLSearchParams()
   if (params.status) query.set('driver_status', params.status)
   if (params.page && params.page > 1) query.set('page', String(params.page))
+  if (params.pageSize) query.set('page_size', String(params.pageSize))
   const qs = query.toString()
   return apiClient<Paginated<Driver>>(`/api/drivers/${qs ? `?${qs}` : ''}`)
 }

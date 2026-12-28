@@ -14,6 +14,7 @@ export interface Driver {
 export interface DriverListParams {
   status?: DriverStatus
   page?: number
+  pageSize?: number
 }
 
 // What the client may send when creating a driver. No `id` (server assigns it).
