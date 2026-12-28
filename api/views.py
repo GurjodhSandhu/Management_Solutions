@@ -17,6 +17,9 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.exceptions import TokenError
 
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.filters import OrderingFilter, SearchFilter
+
 class LoginThrottleView(TokenObtainPairView):
     throttle_scope = "login"
 
@@ -110,6 +113,10 @@ class TripViewSet(viewsets.ModelViewSet):
     serializer_class = TripSerializer
     permission_classes = [IsAuthenticated,IsAdminOrDispatcher]
 
+    filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
+    filterset_fields = ['status']
+    search_fields = ['start', 'end', 'driver__driver_name', 'truck__vin']
+    ordering_fields = ['id', 'departure_time']
 
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
 

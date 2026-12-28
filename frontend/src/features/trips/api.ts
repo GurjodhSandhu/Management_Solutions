@@ -1,9 +1,13 @@
 import type { Paginated } from '../../lib/types.ts'
-import type {Trip, TripInput, TripPatch} from './types.ts'
+import type { Trip, TripInput, TripListParams, TripPatch } from './types.ts'
 import { apiClient } from "../../lib/apiClient.ts";
 
-export function getTrips() {
-  return apiClient<Paginated<Trip>>('/api/trips/')
+export function getTrips(params: TripListParams = {}) {
+  const query = new URLSearchParams({ ordering: '-id' }) // newest first
+  if (params.status) query.set('status', params.status)
+  if (params.search) query.set('search', params.search)
+  if (params.page && params.page > 1) query.set('page', String(params.page))
+  return apiClient<Paginated<Trip>>(`/api/trips/?${query.toString()}`)
 }
 
 export function createTrip(data: TripInput) {

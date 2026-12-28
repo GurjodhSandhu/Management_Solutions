@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   createTrip,
   getTrips,
@@ -11,14 +11,15 @@ import {
   assignDriver,
   assignTruck,
 } from './api'
+import type { TripListParams } from './types'
 
-export function useTrips() {
+export function useTrips(params: TripListParams = {}) {
   return useQuery({
-    queryKey: ['trips'],
-    queryFn: getTrips,
+    queryKey: ['trips', params],
+    queryFn: () => getTrips(params),
+    placeholderData: keepPreviousData,
   })
 }
-
 export function useCreateTrip() {
   const queryClient = useQueryClient()
 

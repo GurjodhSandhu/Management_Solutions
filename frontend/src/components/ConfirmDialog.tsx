@@ -18,6 +18,7 @@ type ConfirmDialogProps = {
   title: string
   description: ReactNode
   confirmLabel?: string
+  cancelLabel?: string
   destructive?: boolean
   pending?: boolean
   onConfirm: () => void
@@ -29,6 +30,7 @@ export default function ConfirmDialog({
   title,
   description,
   confirmLabel = 'Confirm',
+  cancelLabel = 'Cancel',
   destructive = false,
   pending = false,
   onConfirm,
@@ -41,7 +43,7 @@ export default function ConfirmDialog({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={pending}>{cancelLabel}</AlertDialogCancel>
           <AlertDialogAction
             disabled={pending}
             className={cn(destructive && buttonVariants({ variant: 'destructive' }))}

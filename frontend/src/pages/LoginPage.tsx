@@ -11,6 +11,8 @@ import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
+const DEMO_PASSWORD = import.meta.env.VITE_DEMO_PASSWORD as string | undefined
+
 const schema = z.object({                                   // unchanged
   username: z.string().min(1, 'Enter your username'),
   password: z.string().min(1, 'Enter your password'),
@@ -32,6 +34,8 @@ export default function LoginPage() {
   const from = (location.state as { from?: string } | null)?.from ?? '/'
 
   const [serverError, setServerError] = useState<string | null>(null)
+  const [demoPending, setDemoPending] = useState(false)
+
   const {
     register,
     handleSubmit,
@@ -55,6 +59,18 @@ export default function LoginPage() {
       setServerError(messageFor(err))
     }
   }
+  async function handleDemo() {
+  if (!DEMO_PASSWORD) return
+  setServerError(null)
+  setDemoPending(true)
+  try {
+    await login('demo', DEMO_PASSWORD)
+  } catch (err) {
+    setServerError(messageFor(err))
+  } finally {
+    setDemoPending(false)
+  }
+}
 
   return (
     <main className="flex min-h-dvh items-center justify-center p-4">
@@ -112,10 +128,32 @@ export default function LoginPage() {
               </div>
             )}
 
-            <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+            <Button type="submit" size="lg" className="w-full" disabled={isSubmitting || demoPending}>
               {isSubmitting ? 'Signing in…' : 'Sign in'}
             </Button>
           </form>
+          {DEMO_PASSWORD && (
+  <div className="mt-5 flex flex-col gap-3">
+    <div className="flex items-center gap-3 text-xs text-muted-foreground">
+      <span className="h-px flex-1 bg-border" />
+      or
+      <span className="h-px flex-1 bg-border" />
+    </div>
+    <Button
+      type="button"
+      variant="outline"
+      size="lg"
+      className="w-full"
+      disabled={isSubmitting || demoPending}
+      onClick={handleDemo}
+    >
+      {demoPending ? 'Opening demo…' : 'Try the demo'}
+    </Button>
+    <p className="text-center text-xs text-muted-foreground">
+      Sample data only. No account needed.
+    </p>
+  </div>
+)}
         </CardContent>
       </Card>
     </main>

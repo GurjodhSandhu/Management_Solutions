@@ -42,3 +42,11 @@ export const TRIP_STATUS_LABELS: Record<status, string> = {
 // What the client may send when editing. The backend ignores fields
 // that aren't editable for the trip's current status.
 export type TripPatch = Partial<TripInput>
+
+export type TripStatus = status
+
+export interface TripListParams {
+  status?: TripStatus
+  search?: string
+  page?: number
+}
