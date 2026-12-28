@@ -16,6 +16,7 @@ import DriverInputForm from '../features/drivers/components/DriverInputForm'
 import DriverUpdateForm from '../features/drivers/components/DriverUpdateForm'
 import { useDrivers, useDeleteDriver } from '../features/drivers/hooks'
 import type { Driver, DriverStatus } from '../features/drivers/types.ts'
+import { pluralize } from '@/lib/pluralize'
 
 const STATUS_TABS = [
   { value: '', label: 'All' },
@@ -74,9 +75,7 @@ function DriverPage() {
       <PageHeader
         title="Drivers"
         description={
-          data
-            ? `${data.count} ${data.count === 1 ? 'driver' : 'drivers'}${status ? ` · ${activeLabel}` : ''}`
-            : undefined
+          data ? `${pluralize(data.count, 'driver')}${status ? ` · ${activeLabel}` : ''}` : undefined
         }
         action={
           <Button onClick={panel.openAdd}>

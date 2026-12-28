@@ -31,6 +31,7 @@ import {
   useIncompleteTrip,
 } from '../features/trips/hooks'
 import type { Trip, TripStatus } from '../features/trips/types.ts'
+import { pluralize } from '@/lib/pluralize'
 
 const STATUS_TABS = [
   { value: '', label: 'All' },
@@ -180,9 +181,7 @@ function TripPage() {
       <PageHeader
         title="Trips"
         description={
-          data
-            ? `${data.count} ${data.count === 1 ? 'trip' : 'trips'}${status ? ` · ${activeLabel}` : ''}`
-            : undefined
+          data ? `${pluralize(data.count, 'trip')}${status ? ` · ${activeLabel}` : ''}` : undefined
         }
         action={
           <Button onClick={panel.openAdd}>

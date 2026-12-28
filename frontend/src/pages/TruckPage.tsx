@@ -11,6 +11,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { PAGE_SIZE } from '@/lib/pagination'
 import { useSidePanel } from '@/lib/useSidePanel'
 import { cn } from '@/lib/utils'
+import { pluralize } from '@/lib/pluralize'
 import TruckTable from '../features/trucks/components/TruckTable'
 import TruckInputForm from '../features/trucks/components/TruckInputForm'
 import TruckUpdateForm from '../features/trucks/components/TruckUpdateForm'
@@ -77,9 +78,7 @@ function TruckPage() {
       <PageHeader
         title="Trucks"
         description={
-          data
-            ? `${data.count} ${data.count === 1 ? 'truck' : 'trucks'}${status ? ` · ${activeLabel}` : ''}`
-            : undefined
+          data ? `${pluralize(data.count, 'truck')}${status ? ` · ${activeLabel}` : ''}` : undefined
         }
         action={
           <Button onClick={panel.openAdd}>
