@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { PAGE_SIZE } from '@/lib/pagination'
+import { useSidePanel } from '@/lib/useSidePanel'
 import { cn } from '@/lib/utils'
 import DriverTable from '../features/drivers/components/DriverTable'
 import DriverInputForm from '../features/drivers/components/DriverInputForm'
@@ -26,13 +27,10 @@ function DriverPage() {
   const [status, setStatus] = useState<DriverStatus | ''>('')
   const [page, setPage] = useState(1)
 
-  // Side panel: `open` shows it, `target` remembers what it shows (so it doesn't blank while
-  // sliding out), `openCount` gives each opening a fresh form.
-  const [open, setOpen] = useState(false)
-  const [target, setTarget] = useState<'create' | number>('create')
-  const [openCount, setOpenCount] = useState(0)
+  // Side panel: panel.target is the driver being edited, or null when adding.
+  const panel = useSidePanel<Driver>()
 
-  // Delete confirmation: same idea, `deleteTarget` stays set while the dialog fades out.
+  // Delete confirmation: `deleteTarget` stays set while the dialog fades out.
   const [deleteTarget, setDeleteTarget] = useState<Driver | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
 
@@ -42,17 +40,8 @@ function DriverPage() {
   })
   const deleteDriver = useDeleteDriver()
 
-  const editingDriver =
-    typeof target === 'number' ? (data?.results.find((driver) => driver.id === target) ?? null) : null
-  const formKey = `${target}-${openCount}`
   const pageCount = data ? Math.ceil(data.count / PAGE_SIZE) : 1
   const activeLabel = STATUS_TABS.find((tab) => tab.value === status)?.label
-
-  function openPanel(next: 'create' | number) {
-    setTarget(next)
-    setOpenCount((count) => count + 1)
-    setOpen(true)
-  }
 
   function handleStatusChange(value: string) {
     setStatus(value as DriverStatus | '')
@@ -90,7 +79,7 @@ function DriverPage() {
             : undefined
         }
         action={
-          <Button onClick={() => openPanel('create')}>
+          <Button onClick={panel.openAdd}>
             <Plus /> Add driver
           </Button>
         }
@@ -110,32 +99,34 @@ function DriverPage() {
           drivers={data?.results ?? []}
           isLoading={isLoading}
           errorMessage={error?.message ?? null}
-          onEdit={(driver) => openPanel(driver.id)}
+          onEdit={panel.openEdit}
           onDelete={requestDelete}
         />
         <PaginationBar page={page} pageCount={pageCount} onPageChange={setPage} />
       </Card>
 
-      <Sheet open={open} onOpenChange={setOpen}>
+      <Sheet open={panel.open} onOpenChange={panel.setOpen}>
         <SheetContent className="sm:max-w-md">
-          {target === 'create' ? (
+          {panel.target ? (
+            <>
+              <SheetHeader>
+                <SheetTitle>Edit driver</SheetTitle>
+                <SheetDescription>{panel.target.driver_name}</SheetDescription>
+              </SheetHeader>
+              <DriverUpdateForm
+                key={`edit-${panel.target.id}-${panel.openCount}`}
+                driver={panel.target}
+                onDone={panel.close}
+              />
+            </>
+          ) : (
             <>
               <SheetHeader>
                 <SheetTitle>Add driver</SheetTitle>
                 <SheetDescription>New drivers start as Available.</SheetDescription>
               </SheetHeader>
-              <DriverInputForm key={formKey} onDone={() => setOpen(false)} />
+              <DriverInputForm key={`new-${panel.openCount}`} onDone={panel.close} />
             </>
-          ) : (
-            editingDriver && (
-              <>
-                <SheetHeader>
-                  <SheetTitle>Edit driver</SheetTitle>
-                  <SheetDescription>{editingDriver.driver_name}</SheetDescription>
-                </SheetHeader>
-                <DriverUpdateForm key={formKey} driver={editingDriver} onDone={() => setOpen(false)} />
-              </>
-            )
           )}
         </SheetContent>
       </Sheet>

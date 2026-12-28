@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/sheet'
 import { PAGE_SIZE } from '@/lib/pagination'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
+import { useSidePanel } from '@/lib/useSidePanel'
 import { cn } from '@/lib/utils'
 import TripTable from '../features/trips/components/TripTable'
 import TripInputForm from '../features/trips/components/TripInputForm'
@@ -104,12 +105,8 @@ function TripPage() {
   const [searchText, setSearchText] = useState('')
   const [page, setPage] = useState(1)
 
-  // Side panel: which trip it shows (null = adding), whether it's open, and a counter
-  // so each opening gets a fresh form. The trip stays set while the panel slides out,
-  // so its content doesn't blank during the animation.
-  const [panelOpen, setPanelOpen] = useState(false)
-  const [panelTrip, setPanelTrip] = useState<Trip | null>(null)
-  const [openCount, setOpenCount] = useState(0)
+  // The side panel: panel.target is the trip being edited, or null when adding.
+  const panel = useSidePanel<Trip>()
 
   // Confirmation dialog: `pending` stays set while the dialog fades out so its text
   // doesn't go blank; `confirmOpen` controls visibility.
@@ -153,22 +150,6 @@ function TripPage() {
     setPage(1)
   }
 
-  function openAdd() {
-    setPanelTrip(null)
-    setOpenCount((c) => c + 1)
-    setPanelOpen(true)
-  }
-
-  function openEdit(trip: Trip) {
-    setPanelTrip(trip)
-    setOpenCount((c) => c + 1)
-    setPanelOpen(true)
-  }
-
-  function closePanel() {
-    setPanelOpen(false)
-  }
-
   function requestAction(kind: ActionKind, trip: Trip) {
     setPending({ kind, trip })
     setConfirmOpen(true)
@@ -204,7 +185,7 @@ function TripPage() {
             : undefined
         }
         action={
-          <Button onClick={openAdd}>
+          <Button onClick={panel.openAdd}>
             <Plus className="size-4" />
             New trip
           </Button>
@@ -240,7 +221,7 @@ function TripPage() {
           isLoading={isLoading}
           errorMessage={error?.message ?? null}
           emptyMessage={filtering ? 'No trips match your filters.' : 'No trips yet.'}
-          onEdit={openEdit}
+          onEdit={panel.openEdit}
           onDelete={(trip) => requestAction('delete', trip)}
           onStart={(trip) => requestAction('start', trip)}
           onComplete={(trip) => requestAction('complete', trip)}
@@ -250,25 +231,25 @@ function TripPage() {
         <PaginationBar page={page} pageCount={pageCount} onPageChange={setPage} />
       </Card>
 
-      <Sheet open={panelOpen} onOpenChange={setPanelOpen}>
+      <Sheet open={panel.open} onOpenChange={panel.setOpen}>
         <SheetContent className="sm:max-w-lg">
           <SheetHeader>
-            <SheetTitle>{panelTrip ? `Edit trip ${panelTrip.id}` : 'New trip'}</SheetTitle>
+            <SheetTitle>{panel.target ? `Edit trip ${panel.target.id}` : 'New trip'}</SheetTitle>
             <SheetDescription>
-              {panelTrip
-                ? `${panelTrip.start} → ${panelTrip.end}`
+              {panel.target
+                ? `${panel.target.start} → ${panel.target.end}`
                 : 'Enter the route and schedule. You can assign a driver and truck afterward.'}
             </SheetDescription>
           </SheetHeader>
-          {panelTrip ? (
+          {panel.target ? (
             <TripUpdateForm
-              key={`edit-${panelTrip.id}-${openCount}`}
-              trip={panelTrip}
-              onDone={closePanel}
-              onCancel={closePanel}
+              key={`edit-${panel.target.id}-${panel.openCount}`}
+              trip={panel.target}
+              onDone={panel.close}
+              onCancel={panel.close}
             />
           ) : (
-            <TripInputForm key={`new-${openCount}`} onDone={closePanel} onCancel={closePanel} />
+            <TripInputForm key={`new-${panel.openCount}`} onDone={panel.close} onCancel={panel.close} />
           )}
         </SheetContent>
       </Sheet>

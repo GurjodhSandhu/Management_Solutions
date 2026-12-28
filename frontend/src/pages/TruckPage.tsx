@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
+import { toast } from 'sonner'
+import ConfirmDialog from '@/components/ConfirmDialog'
 import FilterTabs from '@/components/FilterTabs'
 import PageHeader from '@/components/PageHeader'
 import PaginationBar from '@/components/PaginationBar'
@@ -7,14 +9,14 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { PAGE_SIZE } from '@/lib/pagination'
+import { useSidePanel } from '@/lib/useSidePanel'
 import { cn } from '@/lib/utils'
 import TruckTable from '../features/trucks/components/TruckTable'
 import TruckInputForm from '../features/trucks/components/TruckInputForm'
 import TruckUpdateForm from '../features/trucks/components/TruckUpdateForm'
 import { useTrucks, useDeleteTruck } from '../features/trucks/hooks'
 import type { Truck, TruckStatus } from '../features/trucks/types.ts'
-import { toast } from 'sonner'
-import ConfirmDialog from '@/components/ConfirmDialog'
+
 const STATUS_TABS = [
   { value: '', label: 'All' },
   { value: 'AV', label: 'Available' },
@@ -27,16 +29,13 @@ function TruckPage() {
   const [status, setStatus] = useState<TruckStatus | ''>('')
   const [page, setPage] = useState(1)
 
-    // The delete confirmation. `deleteTarget` stays set while the dialog fades out,
+  // The delete confirmation. `deleteTarget` stays set while the dialog fades out,
   // so its text doesn't go blank; `confirmOpen` controls visibility.
   const [deleteTarget, setDeleteTarget] = useState<Truck | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
 
-  // The side panel. `open` shows or hides it; `target` remembers what it shows so the
-  // content doesn't vanish while it slides out; `openCount` gives each opening a fresh form.
-  const [open, setOpen] = useState(false)
-  const [target, setTarget] = useState<'create' | number>('create')
-  const [openCount, setOpenCount] = useState(0)
+  // The side panel: panel.target is the truck being edited, or null when adding.
+  const panel = useSidePanel<Truck>()
 
   const { data, isLoading, isPlaceholderData, error } = useTrucks({
     status: status || undefined,
@@ -44,24 +43,15 @@ function TruckPage() {
   })
   const deleteTruck = useDeleteTruck()
 
-  const editingTruck =
-    typeof target === 'number' ? (data?.results.find((truck) => truck.id === target) ?? null) : null
-  const formKey = `${target}-${openCount}`
   const pageCount = data ? Math.ceil(data.count / PAGE_SIZE) : 1
   const activeLabel = STATUS_TABS.find((tab) => tab.value === status)?.label
-
-  function openPanel(next: 'create' | number) {
-    setTarget(next)
-    setOpenCount((count) => count + 1)
-    setOpen(true)
-  }
 
   function handleStatusChange(value: string) {
     setStatus(value as TruckStatus | '')
     setPage(1) // page 2 of a smaller result doesn't exist; the server would answer 404
   }
 
-    function requestDelete(truck: Truck) {
+  function requestDelete(truck: Truck) {
     setDeleteTarget(truck)
     setConfirmOpen(true)
   }
@@ -92,7 +82,7 @@ function TruckPage() {
             : undefined
         }
         action={
-          <Button onClick={() => openPanel('create')}>
+          <Button onClick={panel.openAdd}>
             <Plus /> Add truck
           </Button>
         }
@@ -112,36 +102,39 @@ function TruckPage() {
           trucks={data?.results ?? []}
           isLoading={isLoading}
           errorMessage={error?.message ?? null}
-          onEdit={(truck) => openPanel(truck.id)}
+          onEdit={panel.openEdit}
           onDelete={requestDelete}
         />
         <PaginationBar page={page} pageCount={pageCount} onPageChange={setPage} />
       </Card>
 
-      <Sheet open={open} onOpenChange={setOpen}>
+      <Sheet open={panel.open} onOpenChange={panel.setOpen}>
         <SheetContent className="sm:max-w-md">
-          {target === 'create' ? (
+          {panel.target ? (
+            <>
+              <SheetHeader>
+                <SheetTitle>Edit truck</SheetTitle>
+                <SheetDescription>{panel.target.vin}</SheetDescription>
+              </SheetHeader>
+              <TruckUpdateForm
+                key={`edit-${panel.target.id}-${panel.openCount}`}
+                truck={panel.target}
+                onDone={panel.close}
+              />
+            </>
+          ) : (
             <>
               <SheetHeader>
                 <SheetTitle>Add truck</SheetTitle>
                 <SheetDescription>New trucks start as Available.</SheetDescription>
               </SheetHeader>
-              <TruckInputForm key={formKey} onDone={() => setOpen(false)} />
+              <TruckInputForm key={`new-${panel.openCount}`} onDone={panel.close} />
             </>
-          ) : (
-            editingTruck && (
-              <>
-                <SheetHeader>
-                  <SheetTitle>Edit truck</SheetTitle>
-                  <SheetDescription>{editingTruck.vin}</SheetDescription>
-                </SheetHeader>
-                <TruckUpdateForm key={formKey} truck={editingTruck} onDone={() => setOpen(false)} />
-              </>
-            )
           )}
         </SheetContent>
       </Sheet>
-            <ConfirmDialog
+
+      <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         title="Delete this truck?"
