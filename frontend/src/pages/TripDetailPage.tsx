@@ -14,7 +14,7 @@ import TripUpdateForm from '../features/trips/components/TripUpdateForm'
 import { useTrip } from '../features/trips/hooks'
 import { useTripActions } from '../features/trips/tripActions'
 import type { Trip } from '../features/trips/types'
-
+import { usePageTitle } from '@/lib/usePageTitle'
 function BackLink() {
   return (
     <Link
@@ -38,73 +38,75 @@ function Message({ title, children }: { title: string; children: string }) {
 }
 
 export default function TripDetailPage() {
-  const { id } = useParams()
-  const tripId = Number(id)
-  const navigate = useNavigate()
+    const { id } = useParams()
+    const tripId = Number(id)
+    usePageTitle(Number.isFinite(tripId) ? `Trip ${tripId}` : 'Trip not found')
 
-  const { data: trip, isLoading, error } = useTrip(tripId)
-  const panel = useSidePanel<Trip>()
-  const actions = useTripActions((kind) => {
-    if (kind === 'delete') navigate('/trips') // this trip no longer exists
-  })
+    const navigate = useNavigate()
 
-  if (!Number.isFinite(tripId)) {
-    return <Message title="Trip not found">That isn't a valid trip number.</Message>
-  }
+    const { data: trip, isLoading, error } = useTrip(tripId)
+    const panel = useSidePanel<Trip>()
+    const actions = useTripActions((kind) => {
+        if (kind === 'delete') navigate('/trips') // this trip no longer exists
+    })
 
-  if (isLoading) {
+    if (!Number.isFinite(tripId)) {
+        return <Message title="Trip not found">That isn't a valid trip number.</Message>
+    }
+
+    if (isLoading) {
+        return (
+        <div aria-busy="true" className="flex flex-col gap-6">
+            <Skeleton className="h-8 w-72" />
+            <Skeleton className="h-24" />
+            <div className="grid gap-6 lg:grid-cols-2">
+            <Skeleton className="h-80" />
+            <Skeleton className="h-80" />
+            </div>
+        </div>
+        )
+    }
+
+    if (error || !trip) {
+        return <Message title="Trip not found">{error?.message ?? "We couldn't load this trip."}</Message>
+    }
+
+    const ready = trip.driver != null && trip.truck != null
+
     return (
-      <div aria-busy="true" className="flex flex-col gap-6">
-        <Skeleton className="h-8 w-72" />
-        <Skeleton className="h-24" />
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Skeleton className="h-80" />
-          <Skeleton className="h-80" />
-        </div>
-      </div>
-    )
-  }
-
-  if (error || !trip) {
-    return <Message title="Trip not found">{error?.message ?? "We couldn't load this trip."}</Message>
-  }
-
-  const ready = trip.driver != null && trip.truck != null
-
-  return (
-    <div>
-      <BackLink />
-
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1>
-            {trip.start} → {trip.end}
-          </h1>
-          <div className="mt-1 flex items-center gap-2 text-muted-foreground">
-            <StatusBadge kind="trip" status={trip.status} />
-            <span>Trip {trip.id}</span>
-          </div>
-        </div>
+        <BackLink />
 
-        <div className="flex flex-wrap items-center gap-2">
-          {trip.status === 'plan' && (
-            <>
-              <Button variant="outline" onClick={() => actions.request('cancel', trip)}>
-                Cancel trip
-              </Button>
-              <Button disabled={!ready} onClick={() => actions.request('start', trip)}>
-                Start trip
-              </Button>
-            </>
-          )}
-          {trip.status === 'inpro' && (
-            <>
-              <Button variant="outline" onClick={() => actions.request('incomplete', trip)}>
-                Mark incomplete
-              </Button>
-              <Button onClick={() => actions.request('complete', trip)}>Complete trip</Button>
-            </>
-          )}
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+            <div>
+            <h1>
+                {trip.start} → {trip.end}
+            </h1>
+            <div className="mt-1 flex items-center gap-2 text-muted-foreground">
+                <StatusBadge kind="trip" status={trip.status} />
+                <span>Trip {trip.id}</span>
+            </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+            {trip.status === 'plan' && (
+                <>
+                <Button variant="outline" onClick={() => actions.request('cancel', trip)}>
+                    Cancel trip
+                </Button>
+                <Button disabled={!ready} onClick={() => actions.request('start', trip)}>
+                    Start trip
+                </Button>
+                </>
+            )}
+            {trip.status === 'inpro' && (
+                <>
+                <Button variant="outline" onClick={() => actions.request('incomplete', trip)}>
+                    Mark incomplete
+                </Button>
+                <Button onClick={() => actions.request('complete', trip)}>Complete trip</Button>
+                </>
+            )}
         </div>
       </div>
 
@@ -125,8 +127,8 @@ export default function TripDetailPage() {
       </div>
 
       <Sheet open={panel.open} onOpenChange={panel.setOpen}>
-        <SheetContent className="sm:max-w-lg">
-          {panel.target && (
+        <SheetContent className="sm:max-w-md" onCloseAutoFocus={panel.onCloseAutoFocus}>
+        {panel.target && (
             <>
               <SheetHeader>
                 <SheetTitle>Edit trip {panel.target.id}</SheetTitle>

@@ -25,7 +25,7 @@ import TripUpdateForm from '../features/trips/components/TripUpdateForm'
 import { useTrips } from '../features/trips/hooks'
 import { useTripActions } from '../features/trips/tripActions'
 import type { Trip, TripStatus } from '../features/trips/types.ts'
-
+import { usePageTitle } from '@/lib/usePageTitle'
 const STATUS_TABS = [
   { value: '', label: 'All' },
   { value: 'plan', label: 'Planned' },
@@ -36,6 +36,7 @@ const STATUS_TABS = [
 ]
 
 function TripPage() {
+  usePageTitle('Trips')
   const [status, setStatus] = useState<TripStatus | ''>('')
   const [searchText, setSearchText] = useState('')
   const [page, setPage] = useState(1)

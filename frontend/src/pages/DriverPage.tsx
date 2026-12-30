@@ -17,7 +17,7 @@ import DriverUpdateForm from '../features/drivers/components/DriverUpdateForm'
 import { useDrivers, useDeleteDriver } from '../features/drivers/hooks'
 import type { Driver, DriverStatus } from '../features/drivers/types.ts'
 import { pluralize } from '@/lib/pluralize'
-
+import { usePageTitle } from '@/lib/usePageTitle'
 const STATUS_TABS = [
   { value: '', label: 'All' },
   { value: 'av', label: 'Available' },
@@ -25,6 +25,7 @@ const STATUS_TABS = [
 ]
 
 function DriverPage() {
+  usePageTitle('Drivers')
   const [status, setStatus] = useState<DriverStatus | ''>('')
   const [page, setPage] = useState(1)
 

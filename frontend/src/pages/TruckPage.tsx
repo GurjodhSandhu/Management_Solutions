@@ -17,7 +17,7 @@ import TruckInputForm from '../features/trucks/components/TruckInputForm'
 import TruckUpdateForm from '../features/trucks/components/TruckUpdateForm'
 import { useTrucks, useDeleteTruck } from '../features/trucks/hooks'
 import type { Truck, TruckStatus } from '../features/trucks/types.ts'
-
+import { usePageTitle } from '@/lib/usePageTitle'
 const STATUS_TABS = [
   { value: '', label: 'All' },
   { value: 'AV', label: 'Available' },
@@ -27,6 +27,7 @@ const STATUS_TABS = [
 ]
 
 function TruckPage() {
+  usePageTitle('Trucks')
   const [status, setStatus] = useState<TruckStatus | ''>('')
   const [page, setPage] = useState(1)
 

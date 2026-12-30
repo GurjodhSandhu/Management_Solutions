@@ -1,12 +1,16 @@
 import { Link } from 'react-router'
+import PageHeader from '@/components/PageHeader'
+import { Button } from '@/components/ui/button'
+import { usePageTitle } from '@/lib/usePageTitle'
 
 export default function NotFoundPage() {
+    usePageTitle('Page not found')
   return (
-    <>
-      <h1>Page not found</h1>
-      <p>
-        <Link to="/trucks">Back to trucks</Link>
-      </p>
-    </>
+    <div>
+      <PageHeader title="Page not found" description="That address doesn't match anything in Fleet Manager." />
+      <Button asChild>
+        <Link to="/">Back to dashboard</Link>
+      </Button>
+    </div>
   )
 }

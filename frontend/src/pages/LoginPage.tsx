@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-
+import { usePageTitle } from '@/lib/usePageTitle'
 const DEMO_PASSWORD = import.meta.env.VITE_DEMO_PASSWORD as string | undefined
 
 const schema = z.object({                                   // unchanged
@@ -29,6 +29,7 @@ function messageFor(err: unknown): string {                 // unchanged
 }
 
 export default function LoginPage() {
+  usePageTitle('Sign in')
   const { login, status } = useAuth()                       // unchanged
   const location = useLocation()
   const from = (location.state as { from?: string } | null)?.from ?? '/'

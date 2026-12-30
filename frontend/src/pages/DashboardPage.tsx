@@ -6,8 +6,10 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import AttentionList from '@/features/dashboard/components/AttentionList'
 import InProgressTable from '@/features/dashboard/components/InProgressTable'
 import { useDashboard } from '@/features/dashboard/hooks'
+import { usePageTitle } from '@/lib/usePageTitle'
 
 function DashboardPage() {
+  usePageTitle('Dashboard')
   const { data, isLoading, error, refetch, isFetching } = useDashboard()
 
   if (error && !data) {
