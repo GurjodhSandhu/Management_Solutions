@@ -9,7 +9,9 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
-
+RUN DJANGO_SECRET_KEY=build DB_NAME=x DB_USER=x DB_PASSWORD=x DB_HOST=x DB_PORT=5432 \
+    python manage.py collectstatic --noinput
+RUN useradd --create-home app
+USER app
 EXPOSE 8000
-
-CMD ["python","manage.py", "runserver","0.0.0.0:8000"]
+CMD ["gunicorn", "management_solution.wsgi:application", "--bind", "0.0.0.0:8000"]
