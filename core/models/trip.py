@@ -127,5 +127,12 @@ class Trip(models.Model):
             if self.departure_time is None:
                 raise ValidationError("departure_time is required")
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["driver"], condition=models.Q(status="inpro"),
+                                    name="one_active_trip_per_driver"),
+            models.UniqueConstraint(fields=["truck"], condition=models.Q(status="inpro"),
+                                    name="one_active_trip_per_truck"),
+        ]
     def __str__(self):
         return f"Trip {self.id}: {self.start} → {self.end} ({self.status})"

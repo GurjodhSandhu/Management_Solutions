@@ -21,7 +21,7 @@ ALLOWED_DRIVER_UPDATE_FIELDS = {
 
 @transaction.atomic
 def update_driver(driver_id: int, data: dict) -> Driver:
-    driver = DriverRepository.get_driver(driver_id)
+    driver = Driver.objects.select_for_update().filter(id=driver_id).first()
     if driver is None:
         raise ValidationError(f"There is no driver with id: {driver_id}")
 
@@ -70,7 +70,7 @@ def assign_truck_to_driver(driver_id: int, truck_id: int) -> Driver:
 
 @transaction.atomic
 def remove_truck_from_driver(driver_id: int) -> Driver:
-    driver = DriverRepository.get_driver(driver_id)
+    driver = Driver.objects.select_for_update().filter(id=driver_id).first()
     if driver is None:
         raise ValidationError(f"There is no driver with id: {driver_id}")
     if driver.get_trips_active():
@@ -82,7 +82,7 @@ def remove_truck_from_driver(driver_id: int) -> Driver:
 
 @transaction.atomic
 def delete_driver(driver_id: int) -> Driver:
-    driver = DriverRepository.get_driver(driver_id)
+    driver = Driver.objects.select_for_update().filter(id=driver_id).first()
     if driver is None:
         raise ValidationError(f"There is no driver with id: {driver_id}")
     if driver.get_trips_active():

@@ -9,8 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from core.models import Truck, Driver, Trip
 from .serializers import TruckSerializer, DriverSerializer, TripSerializer, AssignDriverSerializer, AssignTruckSerializer
-
-from core.services import service_truck, service_driver, service_trip
+from core.services import service_truck, service_driver, service_trip, service_dashboard
 from api.permission import IsAdminOrDispatcher
 
 from rest_framework_simplejwt.views import TokenObtainPairView
@@ -190,3 +189,12 @@ class TripViewSet(viewsets.ModelViewSet):
         service_trip.assign_driver_to_trip(trip.id, serializer.validated_data["driver"].id,)
         trip.refresh_from_db()
         return Response(self.get_serializer(trip).data, status=status.HTTP_200_OK)
+
+class DashboardView(APIView):
+    """One request with everything the dashboard page shows."""
+    permission_classes = [IsAuthenticated, IsAdminOrDispatcher]
+
+    def get(self, request: Request) -> Response:
+        summary = service_dashboard.get_summary()
+        summary["in_progress"] = TripSerializer(summary["in_progress"], many=True).data
+        return Response(summary)

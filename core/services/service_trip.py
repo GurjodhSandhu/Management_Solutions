@@ -55,7 +55,7 @@ ALLOWED_TRIP_UPDATE_FIELDS_OTHER = {
 
 @transaction.atomic
 def update_trip(trip_id: int,data: dict) -> Trip:
-    trip = TripRepository.get_trip(trip_id)
+    trip = Trip.objects.select_for_update().filter(id=trip_id).first()  #lock row for update (race condition)
     if trip is None:
         raise ValidationError(f"There is no trip with id: {trip_id}")
     if trip.status == Trip.TripStatus.PLANNED:
@@ -85,7 +85,7 @@ def update_trip(trip_id: int,data: dict) -> Trip:
 
 @transaction.atomic
 def delete_trip(trip_id: int) -> None:
-    trip = TripRepository.get_trip(trip_id)
+    trip = Trip.objects.select_for_update().filter(id=trip_id).first()  #lock row for update (race condition)
     if not trip:
         raise ValidationError(f"There is no trip with id: {trip_id}")
     if trip.status == Trip.TripStatus.IN_PROGRESS:
@@ -131,10 +131,12 @@ def start_trip(trip_id: int) -> Trip: #planned -> start
     trip = Trip.objects.select_for_update().filter(id=trip_id).first()
     if trip is None:
         raise ValidationError(f"There is no trip with id: {trip_id}")
-    trip.validate_start()
 
-    driver = Driver.objects.select_for_update().filter(id=trip.driver_id).first()
-    truck = Truck.objects.select_for_update().filter(id=trip.truck_id).first()
+    # Lock first, then validate the freshly locked rows.
+    trip.driver = Driver.objects.select_for_update().filter(id=trip.driver_id).first()
+    trip.truck = Truck.objects.select_for_update().filter(id=trip.truck_id).first()
+    trip.validate_start()
+    driver, truck = trip.driver, trip.truck
 
     trip.mark_in_progress()
     trip.departure_time = timezone.now()

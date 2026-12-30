@@ -26,14 +26,14 @@ def test_get_trips_active():
     driver = factories.DriverFactory()
     trip1 = factories.TripFactory(driver=driver, status=Trip.TripStatus.PLANNED)
     trip2 = factories.TripFactory(driver=driver, status=Trip.TripStatus.IN_PROGRESS)
-    trip3 = factories.TripFactory(driver=driver, status=Trip.TripStatus.IN_PROGRESS)
+    trip3 = factories.TripFactory(driver=driver, status=Trip.TripStatus.COMPLETE)
 
     trips = driver.get_trips_active()
 
-    assert len(trips) == 2
+    assert len(trips) == 1
     assert trip1 not in trips
     assert trip2 in trips
-    assert trip3 in trips
+    assert trip3 not in trips
 
 @pytest.mark.django_db
 def test_get_trips_active_empty():
@@ -46,7 +46,7 @@ def test_trips_planned():
     driver = factories.DriverFactory()
     trip1 = factories.TripFactory(driver=driver, status=Trip.TripStatus.PLANNED)
     trip2 = factories.TripFactory(driver=driver, status=Trip.TripStatus.IN_PROGRESS)
-    trip3 = factories.TripFactory(driver=driver, status=Trip.TripStatus.IN_PROGRESS)
+    trip3 = factories.TripFactory(driver=driver, status=Trip.TripStatus.COMPLETE)
 
     trips = driver.get_trips_planned()
 
