@@ -1,11 +1,12 @@
 import { NavLink } from 'react-router'
-import { Route, Truck, Users } from 'lucide-react'
+import { LayoutDashboard,Route, Truck, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const SECTIONS = [
   {
     label: 'Operations',
-    links: [{ to: '/trips', label: 'Trips', icon: Route }],
+    links: [ { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+        { to: '/trips', label: 'Trips', icon: Route }],
   },
   {
     label: 'Fleet',
@@ -27,6 +28,7 @@ export default function NavBar({ onNavigate }: { onNavigate?: () => void }) {  r
             <NavLink
               key={to}
               to={to}
+              end={to === '/'}
               onClick={onNavigate}
               className={({ isActive }) =>
                 cn(

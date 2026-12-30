@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Plus, Search } from 'lucide-react'
-import { toast } from 'sonner'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import FilterTabs from '@/components/FilterTabs'
 import PageHeader from '@/components/PageHeader'
@@ -16,22 +15,16 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { PAGE_SIZE } from '@/lib/pagination'
+import { pluralize } from '@/lib/pluralize'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { useSidePanel } from '@/lib/useSidePanel'
 import { cn } from '@/lib/utils'
 import TripTable from '../features/trips/components/TripTable'
 import TripInputForm from '../features/trips/components/TripInputForm'
 import TripUpdateForm from '../features/trips/components/TripUpdateForm'
-import {
-  useTrips,
-  useDeleteTrip,
-  useStartTrip,
-  useCompleteTrip,
-  useCancelTrip,
-  useIncompleteTrip,
-} from '../features/trips/hooks'
+import { useTrips } from '../features/trips/hooks'
+import { useTripActions } from '../features/trips/tripActions'
 import type { Trip, TripStatus } from '../features/trips/types.ts'
-import { pluralize } from '@/lib/pluralize'
 
 const STATUS_TABS = [
   { value: '', label: 'All' },
@@ -42,65 +35,6 @@ const STATUS_TABS = [
   { value: 'can', label: 'Canceled' },
 ]
 
-type ActionKind = 'start' | 'complete' | 'incomplete' | 'cancel' | 'delete'
-
-interface ActionConfig {
-  title: string
-  describe: (trip: Trip) => string
-  confirmLabel: string
-  dismissLabel?: string
-  destructive: boolean
-  success: (trip: Trip) => string
-  failure: string
-}
-
-const route = (trip: Trip) => `Trip ${trip.id} (${trip.start} → ${trip.end})`
-
-// One entry per action. Adding an action later = adding one entry here.
-const ACTIONS: Record<ActionKind, ActionConfig> = {
-  start: {
-    title: 'Start this trip?',
-    describe: (trip) => `${route(trip)} will be marked In progress.`,
-    confirmLabel: 'Start trip',
-    destructive: false,
-    success: (trip) => `Trip ${trip.id} started`,
-    failure: 'Could not start trip',
-  },
-  complete: {
-    title: 'Complete this trip?',
-    describe: (trip) => `${route(trip)} will be marked Completed. This can't be undone.`,
-    confirmLabel: 'Complete trip',
-    destructive: false,
-    success: (trip) => `Trip ${trip.id} completed`,
-    failure: 'Could not complete trip',
-  },
-  incomplete: {
-    title: 'Mark this trip incomplete?',
-    describe: (trip) => `${route(trip)} will be marked Incomplete. This can't be undone.`,
-    confirmLabel: 'Mark incomplete',
-    destructive: true,
-    success: (trip) => `Trip ${trip.id} marked incomplete`,
-    failure: 'Could not mark trip incomplete',
-  },
-  cancel: {
-    title: 'Cancel this trip?',
-    describe: (trip) => `${route(trip)} will be canceled. This can't be undone.`,
-    confirmLabel: 'Cancel trip',
-    dismissLabel: 'Keep trip',
-    destructive: true,
-    success: (trip) => `Trip ${trip.id} canceled`,
-    failure: 'Could not cancel trip',
-  },
-  delete: {
-    title: 'Delete this trip?',
-    describe: (trip) => `${route(trip)} will be permanently removed. This can't be undone.`,
-    confirmLabel: 'Delete trip',
-    destructive: true,
-    success: (trip) => `Trip ${trip.id} deleted`,
-    failure: 'Could not delete trip',
-  },
-}
-
 function TripPage() {
   const [status, setStatus] = useState<TripStatus | ''>('')
   const [searchText, setSearchText] = useState('')
@@ -108,11 +42,6 @@ function TripPage() {
 
   // The side panel: panel.target is the trip being edited, or null when adding.
   const panel = useSidePanel<Trip>()
-
-  // Confirmation dialog: `pending` stays set while the dialog fades out so its text
-  // doesn't go blank; `confirmOpen` controls visibility.
-  const [pending, setPending] = useState<{ kind: ActionKind; trip: Trip } | null>(null)
-  const [confirmOpen, setConfirmOpen] = useState(false)
 
   // The box updates on every keystroke, but the request waits until typing pauses.
   const search = useDebouncedValue(searchText.trim(), 300)
@@ -123,23 +52,16 @@ function TripPage() {
     page,
   })
 
-  const startTrip = useStartTrip()
-  const completeTrip = useCompleteTrip()
-  const incompleteTrip = useIncompleteTrip()
-  const cancelTrip = useCancelTrip()
-  const deleteTrip = useDeleteTrip()
-  const mutations = {
-    start: startTrip,
-    complete: completeTrip,
-    incomplete: incompleteTrip,
-    cancel: cancelTrip,
-    delete: deleteTrip,
-  }
+  // Start, complete, incomplete, cancel and delete, each behind a confirmation dialog.
+  const actions = useTripActions((kind) => {
+    // A deleted trip, or one that left the active status filter, can empty the last page.
+    const leavesList = kind === 'delete' || status !== ''
+    if (leavesList && page > 1 && data?.results.length === 1) setPage(page - 1)
+  })
 
   const pageCount = data ? Math.ceil(data.count / PAGE_SIZE) : 1
   const activeLabel = STATUS_TABS.find((tab) => tab.value === status)?.label
   const filtering = status !== '' || search !== ''
-  const pendingConfig = pending ? ACTIONS[pending.kind] : null
 
   function handleStatusChange(value: string) {
     setStatus(value as TripStatus | '')
@@ -149,31 +71,6 @@ function TripPage() {
   function handleSearchChange(value: string) {
     setSearchText(value)
     setPage(1)
-  }
-
-  function requestAction(kind: ActionKind, trip: Trip) {
-    setPending({ kind, trip })
-    setConfirmOpen(true)
-  }
-
-  function confirmAction() {
-    if (!pending) return
-    const { kind, trip } = pending
-    const config = ACTIONS[kind]
-
-    mutations[kind].mutate(trip.id, {
-      onSuccess: () => {
-        toast.success(config.success(trip))
-        setConfirmOpen(false)
-        // A deleted trip, or one that left the active status filter, can empty the last page.
-        const leavesList = kind === 'delete' || status !== ''
-        if (leavesList && page > 1 && data?.results.length === 1) setPage(page - 1)
-      },
-      onError: (err) => {
-        setConfirmOpen(false)
-        toast.error(config.failure, { description: err.message })
-      },
-    })
   }
 
   return (
@@ -221,11 +118,11 @@ function TripPage() {
           errorMessage={error?.message ?? null}
           emptyMessage={filtering ? 'No trips match your filters.' : 'No trips yet.'}
           onEdit={panel.openEdit}
-          onDelete={(trip) => requestAction('delete', trip)}
-          onStart={(trip) => requestAction('start', trip)}
-          onComplete={(trip) => requestAction('complete', trip)}
-          onIncomplete={(trip) => requestAction('incomplete', trip)}
-          onCancel={(trip) => requestAction('cancel', trip)}
+          onDelete={(trip) => actions.request('delete', trip)}
+          onStart={(trip) => actions.request('start', trip)}
+          onComplete={(trip) => actions.request('complete', trip)}
+          onIncomplete={(trip) => actions.request('incomplete', trip)}
+          onCancel={(trip) => actions.request('cancel', trip)}
         />
         <PaginationBar page={page} pageCount={pageCount} onPageChange={setPage} />
       </Card>
@@ -253,17 +150,7 @@ function TripPage() {
         </SheetContent>
       </Sheet>
 
-      <ConfirmDialog
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        title={pendingConfig?.title ?? ''}
-        description={pending && pendingConfig ? pendingConfig.describe(pending.trip) : ''}
-        confirmLabel={pendingConfig?.confirmLabel}
-        cancelLabel={pendingConfig?.dismissLabel}
-        destructive={pendingConfig?.destructive}
-        pending={pending ? mutations[pending.kind].isPending : false}
-        onConfirm={confirmAction}
-      />
+      <ConfirmDialog {...actions.dialogProps} />
     </div>
   )
 }
