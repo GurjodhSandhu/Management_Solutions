@@ -6,7 +6,6 @@ import TruckPage from '@/pages/TruckPage.tsx'
 import DriverPage from '@/pages/DriverPage.tsx'
 import TripPage from '@/pages/TripPage.tsx'
 import NotFoundPage from '@/pages/NotFoundPage.tsx'
-import PlaygroundPage from '@/pages/PlaygroundPage.tsx'
 import TripDetailPage from '../pages/TripDetailPage.tsx'
 import DashboardPage from "@/pages/DashboardPage.tsx";
 export const router = createBrowserRouter([
@@ -24,7 +23,6 @@ export const router = createBrowserRouter([
           { path: 'trips/:id', element: <TripDetailPage /> },
 
 
-          { path: 'playground', element: <PlaygroundPage /> },
 
           { path: '*', element: <NotFoundPage /> },
         ],

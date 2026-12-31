@@ -15,7 +15,6 @@ import FieldError from '@/components/FieldError'
 
 interface TruckFieldsProps {
   form: UseFormReturn<TruckFormValues>
-  showStatus?: boolean
 }
 
 

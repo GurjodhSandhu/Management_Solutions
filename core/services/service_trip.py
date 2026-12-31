@@ -120,7 +120,6 @@ def assign_truck_to_trip(trip_id: int,truck_id: int) -> Trip:
     if truck.truck_status in (Truck.TruckStatus.IN_REPAIR, Truck.TruckStatus.OUT_OF_SERVICE):
         raise ValidationError("Truck is in repair or out of service")
     trip.truck = truck
-    trip.truck = truck
     trip.full_clean()
     trip.save()
     return trip
