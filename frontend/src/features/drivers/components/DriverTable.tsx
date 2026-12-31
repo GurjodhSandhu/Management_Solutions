@@ -10,9 +10,12 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { showFrom } from '@/lib/tableColumns'
 import type { Driver } from '../types'
 
 const COLUMNS = 5
+// Phone: Name (with the status badge underneath) and Actions. Other columns appear as the screen gets wider.
+const COLUMN_CLASSES = [undefined, showFrom.sm, showFrom.md, showFrom.sm, undefined]
 const dash = <span className="text-muted-foreground">—</span>
 
 interface DriverTableProps {
@@ -31,16 +34,16 @@ export default function DriverTable({ drivers, isLoading, errorMessage, onEdit, 
       <TableHeader>
         <TableRow>
           <TableHead>Name</TableHead>
-          <TableHead>License</TableHead>
-          <TableHead>Truck</TableHead>
-          <TableHead>Status</TableHead>
+          <TableHead className={showFrom.sm}>License</TableHead>
+          <TableHead className={showFrom.md}>Truck</TableHead>
+          <TableHead className={showFrom.sm}>Status</TableHead>
           <TableHead>
             <span className="sr-only">Actions</span>
           </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
-        {isLoading && <TableSkeletonRows columns={COLUMNS} />}
+        {isLoading && <TableSkeletonRows columns={COLUMNS} columnClasses={COLUMN_CLASSES} />}
         {!isLoading && errorMessage && (
           <TableStateRow colSpan={COLUMNS} variant="error">
             Couldn't load drivers: {errorMessage}
@@ -54,16 +57,21 @@ export default function DriverTable({ drivers, isLoading, errorMessage, onEdit, 
         {ready &&
           drivers.map((driver) => (
             <TableRow key={driver.id}>
-              <TableCell className="font-semibold">{driver.driver_name || dash}</TableCell>
-              <TableCell className="tabular-nums">{driver.driver_licensenumber || dash}</TableCell>
-              <TableCell className="tabular-nums">
+              <TableCell className="font-semibold whitespace-normal">
+                {driver.driver_name || dash}
+                <div className="mt-1 sm:hidden">
+                  <StatusBadge kind="driver" status={driver.driver_status} />
+                </div>
+              </TableCell>
+              <TableCell className={`tabular-nums ${showFrom.sm}`}>{driver.driver_licensenumber || dash}</TableCell>
+              <TableCell className={`tabular-nums ${showFrom.md}`}>
                 {driver.truck_vin ? (
                   <span title={driver.truck_vin}>…{driver.truck_vin.slice(-6)}</span>
                 ) : (
                   dash
                 )}
               </TableCell>
-              <TableCell>
+              <TableCell className={showFrom.sm}>
                 <StatusBadge kind="driver" status={driver.driver_status} />
               </TableCell>
               <TableCell>

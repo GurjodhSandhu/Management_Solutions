@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronDown, LogOut, Menu} from 'lucide-react'
+import { ChevronDown, LogOut, Menu } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/useAuth.ts'
 import {
@@ -27,17 +27,20 @@ export default function Header({ onMenuClick }: { onMenuClick: () => void }) {
   }
 
   return (
- <header className="flex items-center justify-between px-4 pt-4 pb-2 md:justify-end md:px-9 md:pt-6">
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      className="md:hidden"
-      aria-label="Open menu"
-      onClick={onMenuClick}
-    >
-      <Menu />
-    </Button>      <DropdownMenu>
+    <header className="flex items-center justify-between px-4 pt-4 pb-2 sm:px-6 sm:pt-6 lg:justify-end lg:px-9">
+      {/* shown only while the sidebar is hidden (below 1024px) */}
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="lg:hidden"
+        aria-label="Open menu"
+        onClick={onMenuClick}
+      >
+        <Menu />
+      </Button>
+
+      <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
@@ -50,7 +53,8 @@ export default function Header({ onMenuClick }: { onMenuClick: () => void }) {
               {initials}
             </span>
             <span className="font-bold">{user.username}</span>
-<span className="hidden rounded-full bg-muted px-3 py-1 text-xs font-bold text-muted-foreground sm:inline-block">              {roleLabel}
+            <span className="hidden rounded-full bg-muted px-3 py-1 text-xs font-bold text-muted-foreground sm:inline-block">
+              {roleLabel}
             </span>
             <ChevronDown className="size-4 text-muted-foreground" />
           </button>

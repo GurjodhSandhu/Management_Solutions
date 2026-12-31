@@ -24,7 +24,7 @@ export default function Layout() {
       </a>
 
       {/* desktop: floating sidebar, hidden below md */}
-      <div className="hidden w-66 shrink-0 p-4 md:flex">
+      <div className="hidden w-66 shrink-0 p-4 lg:flex">
         <aside className="flex flex-1 flex-col gap-7 rounded-xl bg-sidebar px-3.5 py-6 text-sidebar-foreground">
           <SidebarContent />
         </aside>
@@ -55,7 +55,7 @@ export default function Layout() {
         <main
           id="main"
           tabIndex={-1}
-          className="flex-1 overflow-auto p-4 outline-none md:p-6 md:pl-3"
+          className="flex-1 overflow-auto p-4 outline-none sm:p-6 lg:pl-3"
         >
           <Outlet />
         </main>

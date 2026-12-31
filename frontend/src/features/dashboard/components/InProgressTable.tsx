@@ -3,6 +3,7 @@ import TableSkeletonRows from '@/components/TableSkeletonRows'
 import TableStateRow from '@/components/TableStateRow'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatShortDateTime } from '../../../lib/format'
+import { showFrom } from '@/lib/tableColumns'
 import type { Trip } from '../../trips/types'
 
 const COLUMNS = 4
@@ -19,12 +20,18 @@ export default function InProgressTable({ trips, loading }: InProgressTableProps
         <TableRow>
           <TableHead>Route</TableHead>
           <TableHead>Driver</TableHead>
-          <TableHead>Truck</TableHead>
+          <TableHead className={showFrom.sm}>Truck</TableHead>
           <TableHead>Arrives</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
-        {loading && <TableSkeletonRows columns={COLUMNS} rows={4} />}
+        {loading && (
+          <TableSkeletonRows
+            columns={COLUMNS}
+            rows={4}
+            columnClasses={[undefined, undefined, showFrom.sm, undefined]}
+          />
+        )}
         {!loading && trips.length === 0 && (
           <TableStateRow colSpan={COLUMNS} variant="empty">
             No trips in progress.
@@ -33,20 +40,18 @@ export default function InProgressTable({ trips, loading }: InProgressTableProps
         {!loading &&
           trips.map((trip) => (
             <TableRow key={trip.id}>
-              <TableCell>
+              <TableCell className="whitespace-normal">
                 <Link
-  to={`/trips/${trip.id}`}
-  className="rounded-sm font-semibold hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
->
-  <span className="text-blue-500">{trip.start}</span>
-  {' → '}
-  <span className="text-yellow-500">{trip.end}</span>
-</Link>
+                  to={`/trips/${trip.id}`}
+                  className="rounded-sm font-semibold hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  {trip.start} → {trip.end}
+                </Link>
               </TableCell>
-              <TableCell>
+              <TableCell className="whitespace-normal">
                 {trip.driver_name ?? <span className="text-muted-foreground">Unassigned</span>}
               </TableCell>
-              <TableCell className="text-muted-foreground tabular-nums">
+              <TableCell className={`text-muted-foreground tabular-nums ${showFrom.sm}`}>
                 {trip.truck_vin ? `…${trip.truck_vin.slice(-6)}` : '—'}
               </TableCell>
               <TableCell className="tabular-nums">

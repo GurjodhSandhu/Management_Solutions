@@ -10,10 +10,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { showFrom } from '@/lib/tableColumns'
 import { TRUCK_LOCATION_LABELS } from '../types'
 import type { Truck } from '../types'
 
 const COLUMNS = 7
+// Phone: VIN (with the status badge underneath) and Actions. Columns appear as the screen gets wider.
+const COLUMN_CLASSES = [undefined, showFrom.sm, showFrom.lg, showFrom.md, showFrom.xl, showFrom.sm, undefined]
 const dash = <span className="text-muted-foreground">—</span>
 
 interface TruckTableProps {
@@ -32,18 +35,18 @@ export default function TruckTable({ trucks, isLoading, errorMessage, onEdit, on
       <TableHeader>
         <TableRow>
           <TableHead>VIN</TableHead>
-          <TableHead>Brand</TableHead>
-          <TableHead>Plate</TableHead>
-          <TableHead className="text-right">Mileage</TableHead>
-          <TableHead>Location</TableHead>
-          <TableHead>Status</TableHead>
+          <TableHead className={showFrom.sm}>Brand</TableHead>
+          <TableHead className={showFrom.lg}>Plate</TableHead>
+          <TableHead className={`text-right ${showFrom.md}`}>Mileage</TableHead>
+          <TableHead className={showFrom.xl}>Location</TableHead>
+          <TableHead className={showFrom.sm}>Status</TableHead>
           <TableHead>
             <span className="sr-only">Actions</span>
           </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
-        {isLoading && <TableSkeletonRows columns={COLUMNS} />}
+        {isLoading && <TableSkeletonRows columns={COLUMNS} columnClasses={COLUMN_CLASSES} />}
         {!isLoading && errorMessage && (
           <TableStateRow colSpan={COLUMNS} variant="error">
             Couldn't load trucks: {errorMessage}
@@ -57,16 +60,21 @@ export default function TruckTable({ trucks, isLoading, errorMessage, onEdit, on
         {ready &&
           trucks.map((truck) => (
             <TableRow key={truck.id}>
-              <TableCell className="font-semibold tabular-nums">{truck.vin}</TableCell>
-              <TableCell>{truck.brand || dash}</TableCell>
-              <TableCell>{truck.plate || dash}</TableCell>
-              <TableCell className="text-right tabular-nums">
+              <TableCell className="font-semibold tabular-nums">
+                {truck.vin}
+                <div className="mt-1 sm:hidden">
+                  <StatusBadge kind="truck" status={truck.truck_status} />
+                </div>
+              </TableCell>
+              <TableCell className={`whitespace-normal ${showFrom.sm}`}>{truck.brand || dash}</TableCell>
+              <TableCell className={showFrom.lg}>{truck.plate || dash}</TableCell>
+              <TableCell className={`text-right tabular-nums ${showFrom.md}`}>
                 {truck.mileage != null ? truck.mileage.toLocaleString('en-CA') : dash}
               </TableCell>
-              <TableCell>
+              <TableCell className={showFrom.xl}>
                 {truck.truck_location ? TRUCK_LOCATION_LABELS[truck.truck_location] : dash}
               </TableCell>
-              <TableCell>
+              <TableCell className={showFrom.sm}>
                 <StatusBadge kind="truck" status={truck.truck_status} />
               </TableCell>
               <TableCell>

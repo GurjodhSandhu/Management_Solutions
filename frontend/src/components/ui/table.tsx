@@ -67,7 +67,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-"h-11 px-4 text-left align-middle text-xs font-bold tracking-wider whitespace-nowrap text-muted-foreground uppercase",        className
+"h-11 px-3 text-left align-middle sm:px-4 text-xs font-bold tracking-wider whitespace-nowrap text-muted-foreground uppercase",        className
       )}
       {...props}
     />
@@ -79,7 +79,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
     <td
       data-slot="table-cell"
       className={cn(
-        "px-4 py-3.5 align-middle whitespace-nowrap",
+        "px-3 py-3.5 align-middle whitespace-nowrap sm:px-4",
         className
       )}
       {...props}
