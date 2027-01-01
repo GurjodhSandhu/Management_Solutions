@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Outlet } from 'react-router'
 import Header from './Header.tsx'
-import SidebarContent from './SideBarContent.tsx'
+import SidebarContent from './SidebarContent.tsx'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { useReturnFocus } from '@/lib/useReturnFocus'
 

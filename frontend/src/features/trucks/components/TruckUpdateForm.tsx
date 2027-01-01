@@ -78,7 +78,7 @@ export default function TruckUpdateForm({ truck, onDone }: TruckUpdateFormProps)
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex min-h-0 flex-1 flex-col">
       <div className="flex-1 overflow-y-auto px-4 py-2">
-        <TruckFields form={form} showStatus />
+        <TruckFields form={form} />
       </div>
       {serverError && !hasFieldErrors && (
         <div className="px-4">
