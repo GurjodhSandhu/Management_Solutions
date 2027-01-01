@@ -3,25 +3,29 @@ from typing import Any
 from django.db.models import Model
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from core.models import Truck, Driver, Trip
 from .serializers import TruckSerializer, DriverSerializer, TripSerializer, AssignDriverSerializer, AssignTruckSerializer
-
-from core.services import service_truck, service_driver, service_trip
+from core.services import service_truck, service_driver, service_trip, service_dashboard
 from api.permission import IsAdminOrDispatcher
 
 from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.exceptions import TokenError
 
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.filters import OrderingFilter, SearchFilter
+
 class LoginThrottleView(TokenObtainPairView):
     throttle_scope = "login"
 
 class LogoutView(APIView):
-    permission_classes = [IsAuthenticated]
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
 
     def post(self, request):
         refresh = request.data.get("refresh")
@@ -39,19 +43,21 @@ class MeView(APIView):
 
     def get(self, request):
         user = request.user
-        role = user.groups.first().name if user.groups.exists() else None
+        group = user.groups.order_by("name").first()
+        role = "admin" if user.is_superuser else (group.name if group else None)
 
         return Response({
             "id": user.id,
             "username": user.username,
             "role": role,
+            "is_superuser": user.is_superuser,
         })
 
 class TruckViewSet(viewsets.ModelViewSet):
     queryset = Truck.objects.all().order_by("id")
     serializer_class = TruckSerializer
     permission_classes = [IsAuthenticated,IsAdminOrDispatcher]
-
+    filterset_fields = ['truck_status']
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -73,7 +79,8 @@ class TruckViewSet(viewsets.ModelViewSet):
 
 
 class DriverViewSet(viewsets.ModelViewSet):
-    queryset = Driver.objects.all().order_by("id")
+    queryset = Driver.objects.select_related("truck").order_by("id")
+    filterset_fields = ['driver_status']
     serializer_class = DriverSerializer
     permission_classes = [IsAuthenticated,IsAdminOrDispatcher]
 
@@ -105,6 +112,10 @@ class TripViewSet(viewsets.ModelViewSet):
     serializer_class = TripSerializer
     permission_classes = [IsAuthenticated,IsAdminOrDispatcher]
 
+    filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
+    filterset_fields = ['status']
+    search_fields = ['start', 'end', 'driver__driver_name', 'truck__vin']
+    ordering_fields = ['id', 'departure_time']
 
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
 
@@ -120,7 +131,7 @@ class TripViewSet(viewsets.ModelViewSet):
         if {"driver", "truck"} & set(request.data):
             return Response(
                 {"error": {"code": "validation_error",
-                           "messages": ["Use the assignment endpoints to assign drivers or trucks. test"]}},
+                           "messages": ["Use the assignment endpoints to assign drivers or trucks"]}},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         trip = service_trip.update_trip(trip.id, serializer.validated_data)
@@ -178,3 +189,12 @@ class TripViewSet(viewsets.ModelViewSet):
         service_trip.assign_driver_to_trip(trip.id, serializer.validated_data["driver"].id,)
         trip.refresh_from_db()
         return Response(self.get_serializer(trip).data, status=status.HTTP_200_OK)
+
+class DashboardView(APIView):
+    """One request with everything the dashboard page shows."""
+    permission_classes = [IsAuthenticated, IsAdminOrDispatcher]
+
+    def get(self, request: Request) -> Response:
+        summary = service_dashboard.get_summary()
+        summary["in_progress"] = TripSerializer(summary["in_progress"], many=True).data
+        return Response(summary)

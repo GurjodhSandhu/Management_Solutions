@@ -13,7 +13,7 @@ def add_truck(data: dict) -> Truck:
 
 @transaction.atomic
 def delete_truck(truck_id: int) -> Truck:
-    truck = TruckRepository.get_truck(truck_id)
+    truck = Truck.objects.select_for_update().filter(id=truck_id).first()
     if truck is None:
         raise ValidationError(f"There is no truck with id: {truck_id}")
 
@@ -34,7 +34,7 @@ ALLOWED_TRUCK_UPDATE_FIELDS = {
 }
 @transaction.atomic
 def update_truck(truck_id: int,data: dict) -> Truck:
-    truck = TruckRepository.get_truck(truck_id)
+    truck = Truck.objects.select_for_update().filter(id=truck_id).first()
     if truck is None:
         raise ValidationError(f"There is no truck with id: {truck_id}")
 
@@ -49,7 +49,7 @@ def update_truck(truck_id: int,data: dict) -> Truck:
 
 @transaction.atomic
 def remove_all_drivers_from_truck(truck_id: int) -> Truck:
-    truck = TruckRepository.get_truck(truck_id)
+    truck = Truck.objects.select_for_update().filter(id=truck_id).first()
     if truck is None:
         raise ValidationError(f"There is no truck with id: {truck_id}")
 

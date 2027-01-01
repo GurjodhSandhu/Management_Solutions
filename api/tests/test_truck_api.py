@@ -78,3 +78,16 @@ def test_delete_truck_active(admin_client):
     res = admin_client.delete(f"/api/trucks/{truck.id}/")
     assert res.status_code == 400
     assert Truck.objects.filter(id=truck.id).exists()
+
+def test_filter_trucks_by_status(admin_client):
+    Truck.objects.create(vin="1HGCM82633A000001", truck_status=Truck.TruckStatus.AVAILABLE)
+    Truck.objects.create(vin="1HGCM82633A000002", truck_status=Truck.TruckStatus.IN_REPAIR)
+    res = admin_client.get("/api/trucks/?truck_status=IR")
+    assert res.status_code == 200
+    assert res.data["count"] == 1
+    assert res.data["results"][0]["truck_status"] == "IR"
+
+def test_filter_trucks_by_bad_status(admin_client):
+    res = admin_client.get("/api/trucks/?truck_status=XX")
+    assert res.status_code == 400
+

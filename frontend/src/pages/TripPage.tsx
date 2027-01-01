@@ -1,0 +1,159 @@
+import { useState } from 'react'
+import { Plus, Search } from 'lucide-react'
+import ConfirmDialog from '@/components/ConfirmDialog'
+import FilterTabs from '@/components/FilterTabs'
+import PageHeader from '@/components/PageHeader'
+import PaginationBar from '@/components/PaginationBar'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet'
+import { PAGE_SIZE } from '@/lib/pagination'
+import { pluralize } from '@/lib/pluralize'
+import { useDebouncedValue } from '@/lib/useDebouncedValue'
+import { useSidePanel } from '@/lib/useSidePanel'
+import { cn } from '@/lib/utils'
+import TripTable from '../features/trips/components/TripTable'
+import TripInputForm from '../features/trips/components/TripInputForm'
+import TripUpdateForm from '../features/trips/components/TripUpdateForm'
+import { useTrips } from '../features/trips/hooks'
+import { useTripActions } from '../features/trips/tripActions'
+import type { Trip, TripStatus } from '../features/trips/types.ts'
+import { usePageTitle } from '@/lib/usePageTitle'
+const STATUS_TABS = [
+  { value: '', label: 'All' },
+  { value: 'plan', label: 'Planned' },
+  { value: 'inpro', label: 'In progress' },
+  { value: 'com', label: 'Completed' },
+  { value: 'inc', label: 'Incomplete' },
+  { value: 'can', label: 'Canceled' },
+]
+
+function TripPage() {
+  usePageTitle('Trips')
+  const [status, setStatus] = useState<TripStatus | ''>('')
+  const [searchText, setSearchText] = useState('')
+  const [page, setPage] = useState(1)
+
+  // The side panel: panel.target is the trip being edited, or null when adding.
+  const panel = useSidePanel<Trip>()
+
+  // The box updates on every keystroke, but the request waits until typing pauses.
+  const search = useDebouncedValue(searchText.trim(), 300)
+
+  const { data, isLoading, isPlaceholderData, error } = useTrips({
+    status: status || undefined,
+    search: search || undefined,
+    page,
+  })
+
+  // Start, complete, incomplete, cancel and delete, each behind a confirmation dialog.
+  const actions = useTripActions((kind) => {
+    // A deleted trip, or one that left the active status filter, can empty the last page.
+    const leavesList = kind === 'delete' || status !== ''
+    if (leavesList && page > 1 && data?.results.length === 1) setPage(page - 1)
+  })
+
+  const pageCount = data ? Math.ceil(data.count / PAGE_SIZE) : 1
+  const activeLabel = STATUS_TABS.find((tab) => tab.value === status)?.label
+  const filtering = status !== '' || search !== ''
+
+  function handleStatusChange(value: string) {
+    setStatus(value as TripStatus | '')
+    setPage(1) // page 2 of a smaller result doesn't exist; the server would answer 404
+  }
+
+  function handleSearchChange(value: string) {
+    setSearchText(value)
+    setPage(1)
+  }
+
+  return (
+    <div>
+      <PageHeader
+        title="Trips"
+        description={
+          data ? `${pluralize(data.count, 'trip')}${status ? ` · ${activeLabel}` : ''}` : undefined
+        }
+        action={
+          <Button onClick={panel.openAdd}>
+            <Plus className="size-4" />
+            New trip
+          </Button>
+        }
+      />
+
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <FilterTabs
+          label="Filter trips by status"
+          options={STATUS_TABS}
+          value={status}
+          onChange={handleStatusChange}
+        />
+        <div className="relative w-full sm:max-w-xs">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            type="search"
+            aria-label="Search trips"
+            placeholder="Search route, driver or VIN"
+            className="pl-9"
+            value={searchText}
+            onChange={(event) => handleSearchChange(event.target.value)}
+          />
+        </div>
+      </div>
+
+      <Card className={cn('gap-0 py-0 transition-opacity', isPlaceholderData && 'opacity-60')}>
+        <TripTable
+          trips={data?.results ?? []}
+          isLoading={isLoading}
+          errorMessage={error?.message ?? null}
+          emptyMessage={filtering ? 'No trips match your filters.' : 'No trips yet.'}
+          onEdit={panel.openEdit}
+          onDelete={(trip) => actions.request('delete', trip)}
+          onStart={(trip) => actions.request('start', trip)}
+          onComplete={(trip) => actions.request('complete', trip)}
+          onIncomplete={(trip) => actions.request('incomplete', trip)}
+          onCancel={(trip) => actions.request('cancel', trip)}
+        />
+        <PaginationBar page={page} pageCount={pageCount} onPageChange={setPage} />
+      </Card>
+
+      <Sheet open={panel.open} onOpenChange={panel.setOpen}>
+        <SheetContent className="sm:max-w-lg">
+          <SheetHeader>
+            <SheetTitle>{panel.target ? `Edit trip ${panel.target.id}` : 'New trip'}</SheetTitle>
+            <SheetDescription>
+              {panel.target
+                ? `${panel.target.start} → ${panel.target.end}`
+                : 'Enter the route and schedule. You can assign a driver and truck afterward.'}
+            </SheetDescription>
+          </SheetHeader>
+          {panel.target ? (
+            <TripUpdateForm
+              key={`edit-${panel.target.id}-${panel.openCount}`}
+              trip={panel.target}
+              onDone={panel.close}
+              onCancel={panel.close}
+            />
+          ) : (
+            <TripInputForm key={`new-${panel.openCount}`} onDone={panel.close} onCancel={panel.close} />
+          )}
+        </SheetContent>
+      </Sheet>
+
+      <ConfirmDialog {...actions.dialogProps} />
+    </div>
+  )
+}
+
+export default TripPage

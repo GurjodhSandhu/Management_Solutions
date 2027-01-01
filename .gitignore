@@ -9,3 +9,5 @@ db.sqlite3
 .coverage
 htmlcov/
 .vscode/
+node_modules
+staticfiles/

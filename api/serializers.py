@@ -11,11 +11,12 @@ class TruckSerializer(serializers.ModelSerializer):
 
 class DriverSerializer(serializers.ModelSerializer):
     truck_id = serializers.IntegerField(source='truck.id', read_only=True)
+    truck_vin = serializers.CharField(source='truck.vin', read_only=True, allow_null=True)
     class Meta:
         model = Driver
         fields = ['id', 'driver_name', 'driver_licensenumber',
-                  'driver_status','truck', 'truck_id']
-        read_only_fields = ['id','driver_status']
+                  'driver_status', 'truck', 'truck_id', 'truck_vin']
+        read_only_fields = ['id']
 
 class TripSerializer(serializers.ModelSerializer):
     driver_name = serializers.CharField(source='driver.driver_name', read_only=True, allow_null=True)

@@ -1,72 +1,15 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
+import { toast } from 'sonner'
+import FormError from '@/components/FormError'
+import { Button } from '@/components/ui/button'
+import { SheetClose, SheetFooter } from '@/components/ui/sheet'
+import { ApiError } from '@/lib/apiClient.ts'
 import { useUpdateTruck } from '../hooks'
-import { ApiError } from '../../../lib/apiClient'
-import { TRUCK_LOCATION_LABELS } from '../types'
-import type { Truck, TruckPatch, TruckLocation } from '../types'
-
-/* ---------- 1. Validation rules (mirror core/models/truck.py) ---------- */
-// Browser inputs always give you strings, so every field is a string here.
-// Numbers are converted once, in toTruckPatch(), right before sending.
-
-const optionalText = (max: number) =>
-  z.string().trim().max(max, `Use ${max} characters or fewer`)
-
-const optionalInteger = (label: string, min: number, max: number) =>
-  z
-    .string()
-    .trim()
-    .refine(
-      (v) => v === '' || (/^\d+$/.test(v) && Number(v) >= min && Number(v) <= max),
-      `${label} must be a whole number from ${min} to ${max}`,
-    )
-
-const truckFormSchema = z.object({
-  vin: z.string().trim().length(17, 'VIN must be exactly 17 characters'),
-  brand: optionalText(20),
-  make: optionalText(20),
-  plate: optionalText(10),
-  year: optionalInteger('Year', 1900, 2100),
-  mileage: optionalInteger('Mileage', 0, 2147483647),
-  truck_location: z.enum(['IT', 'AT', 'AD', 'OR']),
-})
-
-type TruckFormValues = z.infer<typeof truckFormSchema>
-type FieldName = keyof TruckFormValues
-
-const FIELD_NAMES: FieldName[] = [
-  'vin',
-  'brand',
-  'make',
-  'plate',
-  'year',
-  'mileage',
-  'truck_location',
-]
-
-/* ---------- 2. Text inputs described as data ---------- */
-
-interface TextInputConfig {
-  name: Exclude<FieldName, 'truck_location'>
-  label: string
-  maxLength: number
-  required?: boolean
-  inputMode?: 'numeric'
-}
-
-const TEXT_INPUTS: TextInputConfig[] = [
-  { name: 'vin', label: 'VIN', maxLength: 17, required: true },
-  { name: 'brand', label: 'Brand', maxLength: 20 },
-  { name: 'make', label: 'Make', maxLength: 20 },
-  { name: 'plate', label: 'Plate', maxLength: 10 },
-  { name: 'year', label: 'Year', maxLength: 4, inputMode: 'numeric' },
-  { name: 'mileage', label: 'Mileage', maxLength: 10, inputMode: 'numeric' },
-]
-
-const LOCATION_OPTIONS = Object.entries(TRUCK_LOCATION_LABELS) as [TruckLocation, string][]
-
-/* ---------- 3. Conversions ---------- */
+import { FIELD_NAMES, truckFormSchema } from '../truckForm'
+import type { TruckFormValues } from '../truckForm'
+import type { Truck, TruckPatch } from '../types'
+import TruckFields from './TruckFields'
 
 // API truck -> form values. Inputs need strings, and null/undefined become ''.
 function truckToFormValues(truck: Truck): TruckFormValues {
@@ -81,9 +24,8 @@ function truckToFormValues(truck: Truck): TruckFormValues {
   }
 }
 
-// Form values -> PATCH body.
-// On PATCH, an omitted field means "leave unchanged", so a field the user cleared
-// must be sent as null (your model allows null) or the old value would stay.
+// On PATCH an omitted field means "leave unchanged", so a field the user cleared
+// must be sent as null (the model allows it) or the old value would stay.
 function toTruckPatch(values: TruckFormValues): TruckPatch {
   return {
     vin: values.vin,
@@ -96,25 +38,16 @@ function toTruckPatch(values: TruckFormValues): TruckPatch {
   }
 }
 
-/* ---------- 4. The component ---------- */
-
 interface TruckUpdateFormProps {
   truck: Truck
-  onDone: () => void // called after a successful save (close the form, etc.)
-  onCancel?: () => void
+  onDone: () => void
 }
 
-// Render with key={truck.id} in the parent so React rebuilds the form
-// (and its default values) when a different truck is selected.
-function TruckUpdateForm({ truck, onDone, onCancel }: TruckUpdateFormProps) {
+// Render with a key in the parent so React rebuilds the form (and its default values)
+// when a different truck is selected.
+export default function TruckUpdateForm({ truck, onDone }: TruckUpdateFormProps) {
   const updateTruck = useUpdateTruck()
-
-  const {
-    register,
-    handleSubmit,
-    setError,
-    formState: { errors },
-  } = useForm<TruckFormValues>({
+  const form = useForm<TruckFormValues>({
     resolver: zodResolver(truckFormSchema),
     defaultValues: truckToFormValues(truck),
   })
@@ -123,84 +56,45 @@ function TruckUpdateForm({ truck, onDone, onCancel }: TruckUpdateFormProps) {
     updateTruck.mutate(
       { id: truck.id, data: toTruckPatch(values) },
       {
-        onSuccess: onDone,
+        onSuccess: () => {
+          toast.success('Truck saved')
+          onDone()
+        },
         onError: (error) => {
-          // The server is the final authority. Put its field messages next to the inputs.
           if (!(error instanceof ApiError)) return
           for (const name of FIELD_NAMES) {
             const message = error.fieldErrors[name]
-            if (message) setError(name, { type: 'server', message })
+            if (message) form.setError(name, { type: 'server', message })
           }
         },
       },
     )
   }
 
-  // Form-level message only when the error isn't already shown on a field
-  // (network down, 403, 429, 500, non-field validation errors...).
   const serverError = updateTruck.error
   const fieldErrors = serverError instanceof ApiError ? serverError.fieldErrors : {}
   const hasFieldErrors = FIELD_NAMES.some((name) => fieldErrors[name])
 
   return (
-    // noValidate: let our messages show instead of the browser's default popups.
-    <form onSubmit={handleSubmit(onSubmit)} noValidate>
-      {TEXT_INPUTS.map(({ name, label, required, ...inputProps }) => (
-        <div key={name}>
-          <label htmlFor={name}>
-            {label}
-            {!required && ' (optional)'}
-          </label>
-          <input
-            id={name}
-            autoComplete="off"
-            aria-required={required}
-            aria-invalid={errors[name] ? true : undefined}
-            aria-describedby={errors[name] ? `${name}-error` : undefined}
-            {...inputProps}
-            {...register(name)}
-          />
-          {errors[name] && (
-            <p id={`${name}-error`} role="alert">
-              {errors[name]?.message}
-            </p>
-          )}
-        </div>
-      ))}
-
-      <div>
-        <label htmlFor="truck_location">Location</label>
-        <select
-          id="truck_location"
-          aria-invalid={errors.truck_location ? true : undefined}
-          aria-describedby={errors.truck_location ? 'truck_location-error' : undefined}
-          {...register('truck_location')}
-        >
-          {LOCATION_OPTIONS.map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-        {errors.truck_location && (
-          <p id="truck_location-error" role="alert">
-            {errors.truck_location.message}
-          </p>
-        )}
+    <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex min-h-0 flex-1 flex-col">
+      <div className="flex-1 overflow-y-auto px-4 py-2">
+        <TruckFields form={form} showStatus />
       </div>
-
-      <button type="submit" disabled={updateTruck.isPending}>
-        {updateTruck.isPending ? 'Saving…' : 'Save changes'}
-      </button>
-      {onCancel && (
-        <button type="button" onClick={onCancel} disabled={updateTruck.isPending}>
-          Cancel
-        </button>
+      {serverError && !hasFieldErrors && (
+        <div className="px-4">
+          <FormError message={serverError.message} />
+        </div>
       )}
-
-      {serverError && !hasFieldErrors && <p role="alert">{serverError.message}</p>}
+      <SheetFooter>
+        <Button type="submit" disabled={updateTruck.isPending}>
+          {updateTruck.isPending ? 'Saving…' : 'Save changes'}
+        </Button>
+        <SheetClose asChild>
+          <Button type="button" variant="outline" disabled={updateTruck.isPending}>
+            Cancel
+          </Button>
+        </SheetClose>
+      </SheetFooter>
     </form>
   )
 }
-
-export default TruckUpdateForm

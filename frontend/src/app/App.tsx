@@ -1,12 +1,14 @@
-import { Providers } from './providers'
-import TruckPage from '../pages/TruckPage'
+import { RouterProvider } from 'react-router/dom'
+import { Providers } from './providers.tsx'
+import { router } from './router.tsx'
+import { Toaster } from '@/components/ui/sonner'
 
-function App() {
+
+export default function App() {
   return (
     <Providers>
-      <TruckPage />
+      <RouterProvider router={router} />
+        <Toaster />
     </Providers>
   )
 }
-
-export default App
